@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Hetor's construction</title>
+  <style>
+    :root {
+      --bg: #16181d; --panel: #22262e; --lcd: #9fb398; --lcd-text: #141a12;
+      --key-num: #323742; --key-fn: #d97724; --key-unit: #2b5b84; --key-op: #454c59; --text: #f2f4f8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: #101216; border-bottom: 1px solid #2c313c;
+    }
+    header h1 { font-size: 13px; margin: 0; letter-spacing: .4px; color: #f59e0b; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { background: #252a34; color: #cbd5e1; border: 0; padding: 6px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .tab.active { background: #f59e0b; color: #111; }
+    .lcd {
+      background: var(--lcd); color: var(--lcd-text); margin: 8px 10px; padding: 10px 12px;
+      border-radius: 8px; border: 3px solid #3a404c; min-height: 92px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .lcd-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: .85; }
+    .lcd-main { font-size: 26px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; word-break: break-all; }
+    .lcd-sub { font-size: 12px; text-align: right; font-weight: 600; opacity: .9; }
+    .view { flex: 1; display: none; flex-direction: column; padding: 0 10px 10px; overflow-y: auto; }
+    .view.active { display: flex; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1; }
+    button.k {
+      border: 0; border-radius: 8px; font-size: 15px; font-weight: 700; color: var(--text);
+      background: var(--key-num); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    button.k small { font-size: 9px; opacity: .85; }
+    .k-fn { background: var(--key-fn) !important; color: #111 !important; }
+    .k-unit { background: var(--key-unit) !important; }
+    .k-op { background: var(--key-op) !important; }
+    .k-ac { background: #b91c1c !important; }
+    .card { background: var(--panel); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .card h3 { margin: 0 0 8px; font-size: 14px; color: #f59e0b; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
+    input { width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #3f4756; background: #14171d; color: #fff; font-size: 15px; }
+    .btn-calc { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #f59e0b; color: #111; font-weight: 800; font-size: 14px; }
+    .res-box { margin-top: 10px; background: #14171d; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.55; border-left: 3px solid #f59e0b; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HETOR'S CONSTRUCTION</h1>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('calc', this)">Calc</button>
+      <button class="tab" onclick="showTab('roof', this)">Techo/Esc</button>
+      <button class="tab" onclick="showTab('mat', this)">Material</button>
+    </div>
+  </header>
+  <div class="lcd">
+    <div class="lcd-top"><span id="lcd-mode">DIM: PIES-PULG (1/16")</span><span id="lcd-mem">M: 0</span></div>
+    <div class="lcd-main" id="lcd-main">0' 0"</div>
+    <div class="lcd-sub" id="lcd-sub">0.000 ft | 0.000 m</div>
+  </div>
+  <div id="view-calc" class="view active">
+    <div class="grid">
+      <button class="k k-fn" onclick="setUnit('feet')">FEET<small>Pies (')</small></button>
+      <button class="k k-fn" onclick="setUnit('inch')">INCH<small>Pulg (")</small></button>
+      <button class="k k-fn" onclick="applyFrac()">/<small>Fracción</small></button>
+      <button class="k k-ac" onclick="clearAll()">ON/C<small>Borrar</small></button>
+      <button class="k k-unit" onclick="convertTo('m')">CONV m<small>Metros</small></button>
+      <button class="k k-unit" onclick="convertTo('cm')">CONV cm<small>Centím.</small></button>
+      <button class="k k-unit" onclick="convertTo('yd')">CONV Yd<small>Yardas</small></button>
+      <button class="k k-op" onclick="memAction('M+')">M+<small>Guardar</small></button>
+      <button class="k" onclick="pressNum('7')">7</button><button class="k" onclick="pressNum('8')">8</button><button class="k" onclick="pressNum('9')">9</button><button class="k k-op" onclick="pressOp('/')">÷</button>
+      <button class="k" onclick="pressNum('4')">4</button><button class="k" onclick="pressNum('5')">5</button><button class="k" onclick="pressNum('6')">6</button><button class="k k-op" onclick="pressOp('*')">×</button>
+      <button class="k" onclick="pressNum('1')">1</button><button class="k" onclick="pressNum('2')">2</button><button class="k" onclick="pressNum('3')">3</button><button class="k k-op" onclick="pressOp('-')">−</button>
+      <button class="k" onclick="pressNum('0')">0</button><button class="k" onclick="pressNum('.')">.</button><button class="k k-fn" onclick="equals()">=</button><button class="k k-op" onclick="pressOp('+')">+</button>
+    </div>
+  </div>
+  <div id="view-roof" class="view">
+    <div class="card">
+      <h3>Techo / Triángulo Rectángulo</h3>
+      <div class="row">
+        <div><label>Run (pulg)</label><input type="number" id="r-run" step="any"></div>
+        <div><label>Rise (pulg)</label><input type="number" id="r-rise" step="any"></div>
+      </div>
+      <div class="row">
+        <div><label>Pitch (X/12)</label><input type="number" id="r-pitch" step="any"></div>
+        <div><label>Diagonal (pulg)</label><input type="number" id="r-diag" step="any"></div>
+      </div>
+      <button class="btn-calc" onclick="calcRoof()">Calcular Techo</button>
+      <div class="res-box" id="res-roof">Ingresa Run + Pitch o Run + Rise.</div>
+    </div>
+    <div class="card">
+      <h3>Escaleras</h3>
+      <div class="row">
+        <div><label>Altura total (pulg)</label><input type="number" id="s-rise" step="any"></div>
+        <div><label>Huella (pulg)</label><input type="number" id="s-tread" value="10.5" step="any"></div>
+      </div>
+      <button class="btn-calc" onclick="calcStair()">Calcular Escalera</button>
+      <div class="res-box" id="res-stair">Ingresa la altura total.</div>
+    </div>
+  </div>
+  <div id="view-mat" class="view">
+    <div class="card">
+      <h3>Concreto</h3>
+      <div class="row">
+        <div><label>Largo (ft)</label><input type="number" id="c-len" step="any"></div>
+        <div><label>Ancho (ft)</label><input type="number" id="c-wid" step="any"></div>
+      </div>
+      <div class="row">
+        <div><label>Espesor (in)</label><input type="number" id="c-thk" value="4" step="any"></div>
+        <div><label>Desperdicio (%)</label><input type="number" id="c-waste" value="10" step="any"></div>
+      </div>
+      <button class="btn-calc" onclick="calcConcrete()">Calcular Concreto</button>
+      <div class="res-box" id="res-conc">Resultado en yd³ y m³.</div>
+    </div>
+    <div class="card">
+      <h3>Board Feet / Círculo</h3>
+      <div class="row">
+        <div><label>Grosor / Ø (in)</label><input type="number" id="m-a" step="any"></div>
+        <div><label>Ancho (in)</label><input type="number" id="m-b" step="any"></div>
+      </div>
+      <div class="row">
+        <div><label>Largo (ft)</label><input type="number" id="m-c" step="any"></div>
+        <div><label>Piezas</label><input type="number" id="m-qty" value="1" step="1"></div>
+      </div>
+      <button class="btn-calc" onclick="calcBoardCircle()">Calcular</button>
+      <div class="res-box" id="res-mat">Resultado de madera y círculo.</div>
+    </div>
+  </div>
+<script>
+  let currentInches = 0, storedInches = null, pendingOp = null, memoryInches = 0;
+  let rawBuffer = "", feetPart = 0, wholeInchPart = 0, fracNum = null, inFractionMode = false;
+  function showTab(name, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active'); btn.classList.add('active');
+  }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function formatFeetInches(totalInches) {
+    const sign = totalInches < 0 ? "-" : "";
+    let abs = Math.abs(totalInches), feet = Math.floor(abs / 12), rem = abs - feet * 12;
+    let wholeIn = Math.floor(rem), sixteenths = Math.round((rem - wholeIn) * 16);
+    if (sixteenths === 16) { wholeIn += 1; sixteenths = 0; }
+    if (wholeIn === 12) { feet += 1; wholeIn = 0; }
+    let fracStr = "";
+    if (sixteenths > 0) { const d = gcd(sixteenths, 16); fracStr = ` ${sixteenths / d}/${16 / d}`; }
+    return `${sign}${feet}' ${wholeIn}"${fracStr}`;
+  }
+  function updateLCD(customMain = null) {
+    const ft = currentInches / 12, m = currentInches * 0.0254;
+    document.getElementById('lcd-main').textContent = customMain || formatFeetInches(currentInches);
+    document.getElementById('lcd-sub').textContent = `${ft.toFixed(3)} ft | ${m.toFixed(3)} m | ${currentInches.toFixed(2)} in`;
+    document.getElementById('lcd-mem').textContent = `M: ${formatFeetInches(memoryInches)}`;
+  }
+  function pressNum(ch) {
+    if (ch === '.' && rawBuffer.includes('.')) return;
+    rawBuffer += ch; const val = parseFloat(rawBuffer || "0");
+    currentInches = (inFractionMode && fracNum !== null && val > 0) ? feetPart * 12 + wholeInchPart + (fracNum / val) : feetPart * 12 + val;
+    updateLCD();
+  }
+  function setUnit(u) {
+    const val = parseFloat(rawBuffer || "0");
+    if (u === 'feet') { feetPart = val; wholeInchPart = 0; fracNum = null; inFractionMode = false; rawBuffer = ""; currentInches = feetPart * 12; }
+    else { wholeInchPart = val; fracNum = null; inFractionMode = false; rawBuffer = ""; currentInches = feetPart * 12 + wholeInchPart; }
+    updateLCD();
+  }
+  function applyFrac() {
+    const val = parseFloat(rawBuffer || "0");
+    if (!inFractionMode && val > 0) { fracNum = val; inFractionMode = true; rawBuffer = ""; document.getElementById('lcd-main').textContent = `${feetPart}' ${wholeInchPart}" ${fracNum}/?`; }
+  }
+  function resetInputState() { rawBuffer = ""; feetPart = 0; wholeInchPart = 0; fracNum = null; inFractionMode = false; }
+  function pressOp(op) { if (pendingOp && storedInches !== null && rawBuffer !== "") equals(); storedInches = currentInches; pendingOp = op; resetInputState(); }
+  function equals() {
+    if (!pendingOp || storedInches === null) return;
+    if (pendingOp === '+') currentInches = storedInches + currentInches;
+    if (pendingOp === '-') currentInches = storedInches - currentInches;
+    if (pendingOp === '*') currentInches = (storedInches / 12) * (currentInches / 12) * 12;
+    if (pendingOp === '/' && currentInches !== 0) currentInches = (storedInches / currentInches) * 12;
+    pendingOp = null; storedInches = null; resetInputState(); updateLCD();
+  }
+  function clearAll() { currentInches = 0; storedInches = null; pendingOp = null; resetInputState(); updateLCD(); }
+  function convertTo(unit) {
+    const m = currentInches * 0.0254;
+    if (unit === 'm') updateLCD(`${m.toFixed(4)} m`);
+    if (unit === 'cm') updateLCD(`${(m * 100).toFixed(2)} cm`);
+    if (unit === 'yd') updateLCD(`${(currentInches / 36).toFixed(4)} yd`);
+  }
+  function memAction(type) { if (type === 'M+') memoryInches += currentInches; updateLCD(); }
+  function calcRoof() {
+    let run = parseFloat(document.getElementById('r-run').value), rise = parseFloat(document.getElementById('r-rise').value);
+    let pitch = parseFloat(document.getElementById('r-pitch').value), diag = parseFloat(document.getElementById('r-diag').value);
+    if (!isNaN(run) && !isNaN(pitch) && isNaN(rise)) rise = run * (pitch / 12);
+    else if (!isNaN(run) && !isNaN(rise) && isNaN(pitch)) pitch = (rise / run) * 12;
+    else if (!isNaN(rise) && !isNaN(pitch) && isNaN(run) && pitch !== 0) run = rise / (pitch / 12);
+    else if (!isNaN(run) && !isNaN(diag) && isNaN(rise) && diag >= run) rise = Math.sqrt(diag * diag - run * run);
+    if (isNaN(run) || isNaN(rise)) return;
+    diag = Math.sqrt(run * run + rise * rise); pitch = (rise / run) * 12;
+    const angle = Math.atan2(rise, run) * (180 / Math.PI);
+    document.getElementById('res-roof').innerHTML = `Run: ${formatFeetInches(run)} | Rise: ${formatFeetInches(rise)}<br>Diag: ${formatFeetInches(diag)} | Pitch: ${pitch.toFixed(2)}/12 | ${angle.toFixed(2)}°`;
+  }
+  function calcStair() {
+    const totalRise = parseFloat(document.getElementById('s-rise').value), tread = parseFloat(document.getElementById('s-tread').value) || 10.5;
+    if (isNaN(totalRise) || totalRise <= 0) return;
+    const risers = Math.round(totalRise / 7.5), actualRiser = totalRise / risers, treads = risers - 1, totalRun = treads * tread;
+    const stringer = Math.sqrt(totalRise * totalRise + totalRun * totalRun);
+    document.getElementById('res-stair').innerHTML = `Risers: ${risers} (${formatFeetInches(actualRiser)}) | Treads: ${treads}<br>Run: ${formatFeetInches(totalRun)} | Stringer: ${formatFeetInches(stringer)}`;
+  }
+  function calcConcrete() {
+    const l = parseFloat(document.getElementById('c-len').value), w = parseFloat(document.getElementById('c-wid').value);
+    const tIn = parseFloat(document.getElementById('c-thk').value), waste = parseFloat(document.getElementById('c-waste').value) || 0;
+    if (isNaN(l) || isNaN(w) || isNaN(tIn)) return;
+    const cuFt = l * w * (tIn / 12) * (1 + waste / 100), cuYd = cuFt / 27, cuM = cuYd * 0.764555;
+    document.getElementById('res-conc').innerHTML = `<b>${cuYd.toFixed(2)} yd³</b> (${cuM.toFixed(2)} m³) | Sacos 80lb: ${Math.ceil(cuFt / 0.6)}`;
+  }
+  function calcBoardCircle() {
+    const a = parseFloat(document.getElementById('m-a').value), b = parseFloat(document.getElementById('m-b').value);
+    const c = parseFloat(document.getElementById('m-c').value), qty = parseInt(document.getElementById('m-qty').value) || 1;
+    let out = "";
+    if (!isNaN(a) && !isNaN(b) && !isNaN(c)) out += `Board Feet: ${(((a * b * c) / 12) * qty).toFixed(2)}<br>`;
+    if (!isNaN(a)) out += `Circunf: ${formatFeetInches(Math.PI * a)} | Área: ${(Math.PI * Math.pow(a / 2, 2) / 144).toFixed(3)} sq ft`;
+    document.getElementById('res-mat').innerHTML = out || "Ingresa datos.";
+  }
+  updateLCD();
+</script>
+</body>
+</html>
