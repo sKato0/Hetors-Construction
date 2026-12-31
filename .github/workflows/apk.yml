@@ -10,8 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - run: mkdir -p www && cp index.html www/index.html
       - run: npm init -y && npm install @capacitor/core @capacitor/cli @capacitor/android
-      - run: npx cap init "Hetor's construction" "com.hetors.construction" --web-dir .
+      - run: npx cap init "Hetor's construction" "com.hetors.construction" --web-dir www
       - run: npx cap add android
       - uses: actions/setup-java@v4
         with:
