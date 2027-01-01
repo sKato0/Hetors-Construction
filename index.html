@@ -445,15 +445,16 @@
     }
 
     function solveRoof() {
-      if (dims.rise && dims.run) {
-        dims.diag = Math.sqrt(dims.rise ** 2 + dims.run ** 2);
-        dims.pitch = (dims.rise / dims.run) * 12;
-      } else if (dims.pitch && dims.run) {
-        dims.rise = (dims.pitch / 12) * dims.run;
-        dims.diag = Math.sqrt(dims.rise ** 2 + dims.run ** 2);
+      const run = dims.run || 0;
+      if (dims.rise && run) {
+        dims.diag = Math.hypot(dims.rise, run);
+        dims.pitch = (dims.rise / run) * 12;
+      } else if (dims.pitch && run) {
+        dims.rise = (dims.pitch / 12) * run;
+        dims.diag = Math.hypot(dims.rise, run);
       } else if (dims.pitch && dims.rise) {
         dims.run = dims.rise / (dims.pitch / 12);
-        dims.diag = Math.sqrt(dims.rise ** 2 + dims.run ** 2);
+        dims.diag = Math.hypot(dims.rise, dims.run);
       }
     }
 
@@ -522,7 +523,7 @@
       if (convActive) {
         setConv(false);
         if (cmd === "pitch") {
-          const deg = parsePitchBuffer(buffer);
+          const deg = entryFeet !== null ? entryFeet * 12 : parsePitchBuffer(buffer);
           if (Number.isFinite(deg)) {
             dims.pitch = Math.tan((deg * Math.PI) / 180) * 12;
             solveRoof();
@@ -595,12 +596,18 @@
       }
 
       if (cmd === "pitch") {
-        if (buffer !== "") {
-          const p = parsePitchBuffer(buffer);
-          if (Number.isFinite(p)) {
-            dims.pitch = p; solveRoof(); acc = dims.pitch; unitMode = "DEC"; tag = "PITCH"; pitchView = 0;
+        if (entryFeet !== null || buffer !== "") {
+          const rawIn = entryFeet !== null ? entryFeet * 12 : parsePitchBuffer(buffer);
+          if (Number.isFinite(rawIn)) {
+            dims.pitch = rawIn;
+            solveRoof();
+            acc = dims.pitch;
+            unitMode = "DEC";
+            tag = "PITCH";
+            pitchView = 0;
           }
-          entryFeet = null; buffer = "";
+          entryFeet = null;
+          buffer = "";
         } else {
           solveRoof();
           if (pitchView === 0) { acc = dims.pitch; unitMode = "DEC"; tag = "PITCH"; pitchView = 1; }
@@ -620,12 +627,20 @@
         render(); return;
       }
       if (cmd === "diag") {
+        if (entryFeet !== null || buffer !== "") {
+          dims.run = dims.run || activeValueFeet();
+          entryFeet = null;
+          buffer = "";
+        }
         solveRoof();
-        acc = dims.diag; entryFeet = null; buffer = ""; unitMode = "FTIN"; tag = "DIAG"; render(); return;
+        acc = dims.diag || 0;
+        unitMode = "FTIN";
+        tag = "DIAG";
+        render(); return;
       }
       if (cmd === "hipv") {
         solveRoof();
-        acc = Math.sqrt((dims.rise ** 2) + ((dims.run * Math.SQRT2) ** 2));
+        acc = Math.hypot(dims.rise || 0, (dims.run || 0) * Math.SQRT2);
         entryFeet = null; buffer = ""; unitMode = "FTIN"; tag = "HIP/V"; render(); return;
       }
       if (cmd === "jack") {
