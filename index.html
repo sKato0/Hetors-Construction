@@ -314,36 +314,44 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 1. REGISTROS DE ESTADO (Arquitectura base en pies decimales)
+    // =========================================================================
     let powered = true;
     let convActive = false;
     let storActive = false;
     let lastInputWasInch = false;
+
     let buffer = "";
     let entryFeet = null;
     let operandFeet = null;
-    let operandIsDim = false;
     let acc = 0;
     let accIsDim = false;
     let pendingOp = null;
     let justEvaluated = false;
     let memory = 0;
+
     let tag = "";
     let badge = "";
-    let unitMode = "DEC";
+    let unitMode = "DEC"; // DEC | FTIN | IN | M | CM | MM | YDS | SQFT | CUFT | DEG
 
+    // Registros persistentes de techo y obra
     let dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
     let riseFromPitch = false;
-    let ocSpacingFt = 2;
-    let jackStep = 0;
-    let hipCycle = 0;
+    let ocSpacingFt = 2; // 24" O.C. por defecto
+    let maxRiserIn = 7.5;
+
+    // Registros de techo irregular y contadores de ciclo
     let irrHipMode = false;
     let irrPitchIn = 0;
     let irrCycle = 0;
-    let maxRiserIn = 7.5;
+    let hipCycle = 0;
+    let jackStep = 0;
     let stairCycle = 0;
     let circCycle = 0;
     let pitchView = 0;
 
+    // Referencias DOM
     const lcd = document.getElementById("lcd");
     const lcdVal = document.getElementById("lcdVal");
     const lcdTag = document.getElementById("lcdTag");
@@ -354,6 +362,9 @@
     const convBtnEl = document.getElementById("convBtn");
     const storBtnEl = document.getElementById("storBtn");
 
+    // =========================================================================
+    // 2. MOTOR DE UNIDADES Y FORMATEO (Pies-Pulgadas-1/16")
+    // =========================================================================
     function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
     function formatFeetInch(feetVal) {
@@ -367,10 +378,13 @@
       let inch = Math.floor(totalSixteenths / denom);
       let num = totalSixteenths % denom;
       let outFt = ft;
-      if (inch >= 12) { outFt += Math.floor(inch / 12); inch %= 12; }
+      if (inch >= 12) {
+        outFt += Math.floor(inch / 12);
+        inch %= 12;
+      }
       if (num > 0) {
         const g = gcd(num, denom);
-        return `${sign}${outFt} - ${inch}<span class="lcd-frac"><span class="num">${num/g}</span><span class="den">${denom/g}</span></span>`;
+        return `${sign}${outFt} - ${inch}<span class="lcd-frac"><span class="num">${num / g}</span><span class="den">${denom / g}</span></span>`;
       }
       return `${sign}${outFt} - ${inch}`;
     }
@@ -399,7 +413,6 @@
       buffer = "";
       entryFeet = null;
       operandFeet = null;
-      operandIsDim = false;
       acc = 0;
       accIsDim = false;
       pendingOp = null;
@@ -408,12 +421,12 @@
       dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
       riseFromPitch = false;
       ocSpacingFt = 2;
-      jackStep = 0;
-      hipCycle = 0;
+      maxRiserIn = 7.5;
       irrHipMode = false;
       irrPitchIn = 0;
       irrCycle = 0;
-      maxRiserIn = 7.5;
+      hipCycle = 0;
+      jackStep = 0;
       stairCycle = 0;
       circCycle = 0;
       pitchView = 0;
@@ -470,7 +483,6 @@
         accIsDim = op.isDim;
         entryFeet = null;
         operandFeet = null;
-        operandIsDim = false;
         buffer = "";
       }
     }
@@ -508,7 +520,6 @@
             unitMode = "DEC";
           } else {
             acc = acc / val;
-            accIsDim = accIsDim || op.isDim;
             unitMode = accIsDim ? "FTIN" : "DEC";
           }
         }
@@ -522,12 +533,14 @@
 
       entryFeet = null;
       operandFeet = null;
-      operandIsDim = false;
       buffer = "";
       pendingOp = nextOp;
       justEvaluated = nextOp === null;
     }
 
+    // =========================================================================
+    // 3. MOTOR DE TRIGONOMETRÍA DE TECHOS (Regular, Irregular y Jacks)
+    // =========================================================================
     function solveRoof() {
       const run = dims.run || 0;
       if (dims.pitch && run) {
@@ -543,6 +556,71 @@
       }
     }
 
+    function computeIrregularHipPack() {
+      solveRoof();
+      const p1 = (dims.pitch || 12) / 12;
+      const p2 = (irrPitchIn || dims.pitch || 12) / 12;
+      const run1 = dims.run || 10;
+      const rise = dims.rise || p1 * run1;
+      const run2 = rise / Math.max(p2, 1e-6);
+
+      const hipRun = Math.hypot(run1, run2);
+      const hipLen = Math.hypot(rise, hipRun);
+
+      const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
+      const levelDeg = 90 - plumbDeg;
+
+      // Ángulos en planta entre la cadera y cada placa (suman 90°)
+      const plan1 = Math.atan(run2 / Math.max(run1, 1e-6));
+      const plan2 = Math.atan(run1 / Math.max(run2, 1e-6));
+
+      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(plan1)) * 180 / Math.PI;
+      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(plan2)) * 180 / Math.PI;
+
+      const common1 = Math.hypot(rise, run1);
+      const common2 = Math.hypot(rise, run2);
+
+      // Ajuste incremental de jack en el lado irregular (según p2 y OC)
+      const irrJackAdj = ocSpacingFt * Math.sqrt(1 + p2 * p2);
+
+      return {
+        hipLen,
+        plumbDeg,
+        levelDeg,
+        cheek1Deg,
+        cheek2Deg,
+        common1,
+        common2,
+        irrJackAdj
+      };
+    }
+
+    function computeJackValue(step) {
+      solveRoof();
+      if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
+
+      if (irrHipMode) {
+        const pack = computeIrregularHipPack();
+        if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
+        const n = step - 1;
+        // Descuenta contra el Common Rafter del lado irregular (common2)
+        const len = Math.max(0, pack.common2 - pack.irrJackAdj * n);
+        return { val: len, label: `IRR JACK ${n} LEN` };
+      }
+
+      const pitchSlope = (dims.pitch || 0) / 12;
+      const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
+      const incAdj = ocSpacingFt * factor;
+      if (step === 1) return { val: incAdj, label: "INC JACK ADJ" };
+      const jackNum = step - 1;
+      const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
+      const len = Math.max(0, common - incAdj * jackNum);
+      return { val: len, label: `JACK ${jackNum} LEN` };
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO EN PANTALLA LCD
+    // =========================================================================
     function render() {
       lcd.classList.toggle("off-screen", !powered);
       if (!powered) return;
@@ -570,77 +648,30 @@
       if (unitMode === "IN") {
         const inDisp = accIsDim ? acc * 12 : acc;
         lcdVal.textContent = formatPlainNumber(inDisp);
+      } else if (unitMode === "M") {
+        lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m";
+      } else if (unitMode === "CM") {
+        lcdVal.textContent = (acc * 30.48).toFixed(1) + " cm";
+      } else if (unitMode === "MM") {
+        lcdVal.textContent = (acc * 304.8).toFixed(0) + " mm";
+      } else if (unitMode === "YDS") {
+        lcdVal.textContent = (acc / 3).toFixed(2) + " yd";
+      } else if (unitMode === "SQFT") {
+        lcdVal.textContent = acc.toFixed(2) + " sf";
+      } else if (unitMode === "CUFT") {
+        lcdVal.textContent = acc.toFixed(2) + " cf";
+      } else if (unitMode === "DEG") {
+        lcdVal.textContent = acc.toFixed(2) + "°";
+      } else if (unitMode === "FTIN") {
+        lcdVal.innerHTML = formatFeetInch(acc);
+      } else {
+        lcdVal.textContent = formatPlainNumber(acc);
       }
-      else if (unitMode === "M") { lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m"; }
-      else if (unitMode === "CM") { lcdVal.textContent = (acc * 30.48).toFixed(1) + " cm"; }
-      else if (unitMode === "MM") { lcdVal.textContent = (acc * 304.8).toFixed(0) + " mm"; }
-      else if (unitMode === "YDS") { lcdVal.textContent = (acc / 3).toFixed(2) + " yd"; }
-      else if (unitMode === "SQFT") { lcdVal.textContent = acc.toFixed(2) + " sf"; }
-      else if (unitMode === "CUFT") { lcdVal.textContent = acc.toFixed(2) + " cf"; }
-      else if (unitMode === "DEG") { lcdVal.textContent = acc.toFixed(2) + "°"; }
-      else if (unitMode === "FTIN") { lcdVal.innerHTML = formatFeetInch(acc); }
-      else { lcdVal.textContent = formatPlainNumber(acc); }
     }
 
-    function computeIrregularHipPack() {
-      solveRoof();
-      const p1 = (dims.pitch || 12) / 12;
-      const p2 = (irrPitchIn || dims.pitch || 12) / 12;
-      const run1 = dims.run || 10;
-      const rise = dims.rise || p1 * run1;
-      const run2 = rise / Math.max(p2, 1e-6);
-
-      const hipRun = Math.hypot(run1, run2);
-      const hipLen = Math.hypot(rise, hipRun);
-
-      const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
-      const levelDeg = 90 - plumbDeg;
-
-      const plan1 = Math.atan(run2 / Math.max(run1, 1e-6));
-      const plan2 = Math.atan(run1 / Math.max(run2, 1e-6));
-
-      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(plan1)) * 180 / Math.PI;
-      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(plan2)) * 180 / Math.PI;
-
-      const common1 = Math.hypot(rise, run1);
-      const common2 = Math.hypot(rise, run2);
-
-      const irrJackAdj = ocSpacingFt * Math.sqrt(1 + p2 * p2);
-
-      return {
-        hipLen,
-        plumbDeg,
-        levelDeg,
-        cheek1Deg,
-        cheek2Deg,
-        common1,
-        common2,
-        irrJackAdj
-      };
-    }
-
-    function computeJackValue(step) {
-      solveRoof();
-      if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
-
-      if (irrHipMode) {
-        const pack = computeIrregularHipPack();
-        if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
-        const n = step - 1;
-        const len = Math.max(0, pack.common2 - pack.irrJackAdj * n);
-        return { val: len, label: `IRR JACK ${n} LEN` };
-      }
-
-      const pitchSlope = (dims.pitch || 0) / 12;
-      const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
-      const incAdj = ocSpacingFt * factor;
-      if (step === 1) return { val: incAdj, label: "INC JACK ADJ" };
-      const jackNum = step - 1;
-      const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
-      const len = Math.max(0, common - incAdj * jackNum);
-      return { val: len, label: `JACK ${jackNum} LEN` };
-    }
-
+    // =========================================================================
+    // 5. CONTROLADOR DE TECLAS
+    // =========================================================================
     function handleKey(cmd) {
       if (!powered) return;
       if (cmd === "conv") { setStor(false); setConv(!convActive); badge = convActive ? "CONVERT" : ""; render(); return; }
@@ -710,223 +741,4 @@
         if (cmd === "pitch") {
           const deg = entryFeet !== null ? entryFeet * 12 : parsePitchBuffer(buffer);
           if (Number.isFinite(deg)) { dims.pitch = Math.tan((deg * Math.PI) / 180) * 12; dims.diag = 0; riseFromPitch = true; solveRoof(); acc = dims.pitch; accIsDim = false; unitMode = "DEC"; tag = "P-DEG"; entryFeet = null; operandFeet = null; buffer = ""; pitchView = 0; }
-        } else if (cmd === "7") { finalizeEntryToAcc(); unitMode = "CM"; tag = "CM"; }
-        else if (cmd === "9") { finalizeEntryToAcc(); unitMode = "MM"; tag = "MM"; }
-        else if (cmd === "8") { finalizeEntryToAcc(); acc = (dims.len && dims.wid ? dims.len * dims.wid * (dims.hgt || 1) : acc) * 12; accIsDim = false; unitMode = "DEC"; tag = "BD FT"; }
-        else if (cmd === "5") {
-          const rawIn = buffer !== "" ? parseBufferNumber() : (unitMode === "IN" && accIsDim ? acc * 12 : 0);
-          if (rawIn > 0 && rawIn <= 48) {
-            ocSpacingFt = rawIn / 12;
-            acc = ocSpacingFt;
-            accIsDim = true;
-            unitMode = "IN";
-            jackStep = 0;
-            tag = "OC STORED";
-            badge = "STORED";
-            entryFeet = null; operandFeet = null; buffer = "";
-          } else {
-            finalizeEntryToAcc();
-            acc = Math.ceil((dims.len || acc) * 12 / (ocSpacingFt * 12)) + 1;
-            accIsDim = false;
-            unitMode = "DEC";
-            tag = "STUDS";
-          }
-        }
-        else if (cmd === "dot") { finalizeEntryToAcc(); acc = Math.atan((dims.pitch || 0) / 12) * 180 / Math.PI; accIsDim = false; unitMode = "DEG"; tag = "DEG"; }
-        else if (cmd === "hgt") { finalizeEntryToAcc(); acc = acc * acc; accIsDim = false; unitMode = "DEC"; tag = "x²"; }
-        else if (cmd === "pct") { finalizeEntryToAcc(); acc = Math.sqrt(Math.max(0, acc)); accIsDim = false; unitMode = "DEC"; tag = "√x"; }
-        else if (cmd === "sub") { finalizeEntryToAcc(); acc = -acc; tag = "+/-"; }
-        else if (cmd === "add") { acc = Math.PI; accIsDim = false; entryFeet = null; operandFeet = null; buffer = ""; unitMode = "DEC"; tag = "π"; }
-        else if (cmd === "div") { fullResetState("ALL CLR"); }
-        else if (cmd === "mplus") { memory -= activeValueFeet(); entryFeet = null; operandFeet = null; buffer = ""; tag = "M-"; }
-        else if (cmd === "rcl") { memory = 0; tag = "M CLR"; }
-        else if (cmd === "stair") { const v = parsePitchBuffer(buffer); if (Number.isFinite(v) && v > 0) { maxRiserIn = v; tag = "MAX R " + v; } entryFeet = null; operandFeet = null; buffer = ""; }
-        render(); return;
-      }
-
-      if (cmd === "feet") {
-        lastInputWasInch = false;
-        const ftVal = (entryFeet || 0) + (buffer !== "" ? parseBufferNumber() : 0);
-        entryFeet = ftVal;
-        buffer = "";
-        if (pendingOp !== null) {
-          operandFeet = ftVal;
-          operandIsDim = true;
-        } else {
-          acc = ftVal;
-          accIsDim = true;
-        }
-        unitMode = "FTIN"; tag = "FEET"; render(); return;
-      }
-      if (cmd === "inch") {
-        const inVal = entryFeet !== null
-          ? entryFeet * 12 + (buffer !== "" ? parseBufferNumber() : 0)
-          : (buffer !== "" ? parseBufferNumber() : (unitMode === "FTIN" || unitMode === "IN" ? acc * 12 : 0));
-        const inFeet = inVal / 12;
-        lastInputWasInch = true;
-        entryFeet = null;
-        buffer = "";
-        if (pendingOp !== null) {
-          operandFeet = inFeet;
-          operandIsDim = true;
-          unitMode = "FTIN";
-        } else {
-          acc = inFeet;
-          accIsDim = true;
-          unitMode = "IN";
-        }
-        tag = "INCH"; render(); return;
-      }
-      if (cmd === "m") { lastInputWasInch = false; if (buffer !== "") { acc = parseBufferNumber() / 0.3048; accIsDim = true; entryFeet = null; operandFeet = null; buffer = ""; } unitMode = "M"; tag = "M"; render(); return; }
-      if (cmd === "yds") { lastInputWasInch = false; if (buffer !== "") { acc = parseBufferNumber() * 3; accIsDim = true; entryFeet = null; operandFeet = null; buffer = ""; } unitMode = "YDS"; tag = "YDS"; render(); return; }
-      if (["add", "sub", "mul", "div"].includes(cmd)) { lastInputWasInch = false; commitOp(cmd); tag = cmd.toUpperCase(); render(); return; }
-      if (cmd === "eq") { lastInputWasInch = false; commitOp(null); tag = "ANS"; render(); return; }
-      if (cmd === "pct") { lastInputWasInch = false; acc = activeValueFeet() / 100; accIsDim = false; entryFeet = null; operandFeet = null; buffer = ""; unitMode = "DEC"; tag = "%"; render(); return; }
-      if (cmd === "rcl") { lastInputWasInch = false; acc = memory; accIsDim = true; entryFeet = null; operandFeet = null; buffer = ""; unitMode = "FTIN"; tag = "RCL"; render(); return; }
-      if (cmd === "mplus") { lastInputWasInch = false; memory += activeValueFeet(); entryFeet = null; operandFeet = null; buffer = ""; tag = "M+"; render(); return; }
-
-      if (cmd === "len" || cmd === "wid" || cmd === "hgt") {
-        lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") dims[cmd] = activeValueFeet();
-        entryFeet = null; operandFeet = null; buffer = "";
-        if (dims.len && dims.wid && dims.hgt) { acc = dims.len * dims.wid * dims.hgt; accIsDim = false; unitMode = "CUFT"; tag = "VOL"; }
-        else if (dims.len && dims.wid) { acc = dims.len * dims.wid; accIsDim = false; unitMode = "SQFT"; tag = "AREA"; }
-        else { acc = dims[cmd]; accIsDim = true; unitMode = "FTIN"; tag = cmd.toUpperCase(); }
-        render(); return;
-      }
-
-      if (cmd === "pitch") {
-        const pitchSource =
-          buffer !== "" ? parsePitchBuffer(buffer)
-          : entryFeet !== null ? entryFeet * 12
-          : (lastInputWasInch || unitMode === "IN") && acc > 0 ? (accIsDim ? acc * 12 : acc)
-          : NaN;
-
-        if (Number.isFinite(pitchSource)) {
-          dims.pitch = pitchSource;
-          dims.diag = 0;
-          irrHipMode = false;
-          riseFromPitch = true;
-          solveRoof();
-          acc = dims.pitch;
-          accIsDim = false;
-          unitMode = "IN";
-          tag = "PITCH";
-          pitchView = 0;
-        } else {
-          solveRoof();
-          if (pitchView === 0) { acc = dims.pitch; accIsDim = false; unitMode = "IN"; tag = "PITCH"; pitchView = 1; }
-          else if (pitchView === 1) { acc = Math.atan((dims.pitch || 0) / 12) * 180 / Math.PI; accIsDim = false; unitMode = "DEG"; tag = "P-DEG"; pitchView = 2; }
-          else { acc = (dims.pitch || 0) / 12; accIsDim = false; unitMode = "DEC"; tag = "SLOPE"; pitchView = 0; }
-        }
-        lastInputWasInch = false;
-        entryFeet = null; operandFeet = null; buffer = "";
-        render(); return;
-      }
-
-      if (cmd === "rise") {
-        lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.rise = activeValueFeet(); riseFromPitch = false; dims.diag = 0; entryFeet = null; operandFeet = null; buffer = ""; }
-        solveRoof(); acc = dims.rise; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "RISE"; render(); return;
-      }
-      if (cmd === "run") {
-        lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.run = activeValueFeet(); dims.diag = 0; irrHipMode = false; if (dims.pitch) riseFromPitch = true; entryFeet = null; operandFeet = null; buffer = ""; }
-        solveRoof(); acc = dims.run; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "RUN"; render(); return;
-      }
-      if (cmd === "diag") {
-        lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.run = dims.run || activeValueFeet(); entryFeet = null; operandFeet = null; buffer = ""; }
-        solveRoof(); acc = dims.diag || 0; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "DIAGONAL"; render(); return;
-      }
-
-      if (cmd === "hipv") {
-        lastInputWasInch = false;
-        solveRoof();
-        if (irrHipMode) {
-          const pack = computeIrregularHipPack();
-          const steps = [
-            { val: pack.hipLen, mode: "FTIN", lbl: "IRR HIP LEN" },
-            { val: pack.plumbDeg, mode: "DEG", lbl: "PLUMB CUT" },
-            { val: pack.levelDeg, mode: "DEG", lbl: "LEVEL CUT" },
-            { val: pack.cheek1Deg, mode: "DEG", lbl: "CHEEK CUT 1" },
-            { val: pack.cheek2Deg, mode: "DEG", lbl: "CHEEK CUT 2" }
-          ];
-          const cur = steps[irrCycle % steps.length];
-          acc = cur.val; accIsDim = cur.mode === "FTIN"; unitMode = cur.mode; tag = cur.lbl;
-          irrCycle++;
-        } else {
-          const hipLen = Math.hypot(dims.rise || 0, (dims.run || 0) * Math.SQRT2);
-          const hipRun = (dims.run || 0) * Math.SQRT2;
-          const plumb = hipRun ? Math.atan((dims.rise || 0) / hipRun) * 180 / Math.PI : 0;
-          const level = 90 - plumb;
-          const list = [
-            { val: hipLen, mode: "FTIN", lbl: "HIP/V LEN" },
-            { val: plumb, mode: "DEG", lbl: "PLUMB CUT" },
-            { val: level, mode: "DEG", lbl: "LEVEL CUT" }
-          ];
-          const cur = list[hipCycle % list.length];
-          acc = cur.val; accIsDim = cur.mode === "FTIN"; unitMode = cur.mode; tag = cur.lbl;
-          hipCycle++;
-        }
-        entryFeet = null; operandFeet = null; buffer = ""; render(); return;
-      }
-
-      if (cmd === "jack") {
-        lastInputWasInch = false;
-        const res = computeJackValue(jackStep);
-        acc = res.val; accIsDim = true; unitMode = "FTIN"; tag = res.label;
-        jackStep = jackStep >= 7 ? 0 : jackStep + 1;
-        entryFeet = null; operandFeet = null; buffer = ""; render(); return;
-      }
-
-      if (cmd === "stair") {
-        lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.rise = activeValueFeet(); entryFeet = null; operandFeet = null; buffer = ""; stairCycle = 0; }
-        const totalRiseIn = (dims.rise || acc) * 12;
-        const risers = Math.max(1, Math.round(totalRiseIn / maxRiserIn));
-        const riserHtIn = totalRiseIn / risers;
-        if (stairCycle === 0) { acc = risers; accIsDim = false; unitMode = "DEC"; tag = "RISERS"; stairCycle = 1; }
-        else if (stairCycle === 1) { acc = riserHtIn / 12; accIsDim = true; unitMode = "FTIN"; tag = "R-HT"; stairCycle = 2; }
-        else { acc = (risers - 1) * (10 / 12); accIsDim = true; unitMode = "FTIN"; tag = "T-RUN"; stairCycle = 0; }
-        render(); return;
-      }
-      if (cmd === "circ") {
-        lastInputWasInch = false;
-        const d = activeValueFeet(); entryFeet = null; operandFeet = null; buffer = "";
-        if (circCycle === 0) { acc = Math.PI * d; accIsDim = true; unitMode = "FTIN"; tag = "CIRC"; circCycle = 1; }
-        else { acc = Math.PI * ((d / 2) ** 2); accIsDim = false; unitMode = "SQFT"; tag = "C-AREA"; circCycle = 0; }
-        render(); return;
-      }
-      if (cmd === "arc") { lastInputWasInch = false; const r = activeValueFeet(); entryFeet = null; operandFeet = null; buffer = ""; acc = (Math.PI * r) / 2; accIsDim = true; unitMode = "FTIN"; tag = "ARC 90°"; render(); return; }
-      if (cmd === "miter") {
-        lastInputWasInch = false;
-        const p = dims.pitch || 0;
-        const slopeDeg = Math.atan(p / 12) * 180 / Math.PI;
-        acc = Math.atan(Math.sin(slopeDeg * Math.PI / 180) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
-        accIsDim = false;
-        entryFeet = null; operandFeet = null; buffer = ""; unitMode = "DEG"; tag = "MITER"; render(); return;
-      }
-    }
-
-    document.getElementById("oncBtn").addEventListener("click", () => {
-      if (!powered) { powered = true; fullResetState("ON"); render(); return; }
-      setConv(false); setStor(false); lastInputWasInch = false; badge = "";
-      if (buffer !== "" || entryFeet !== null || operandFeet !== null) { buffer = ""; entryFeet = null; operandFeet = null; }
-      else {
-        acc = 0; accIsDim = false; pendingOp = null; unitMode = "DEC";
-        dims.diag = 0; riseFromPitch = false; jackStep = 0; hipCycle = 0;
-        irrHipMode = false; irrCycle = 0; stairCycle = 0; circCycle = 0; pitchView = 0;
-        tag = "CLR";
-      }
-      render();
-    });
-    document.getElementById("offBtn").addEventListener("click", () => {
-      powered = false;
-      fullResetState("");
-      render();
-    });
-    render();
-  </script>
-</body>
-</html>
+        } else if (cmd === "7") { finalizeEntryToAcc(); unitMode = "CM"; tag =
