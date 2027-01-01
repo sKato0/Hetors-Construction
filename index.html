@@ -322,6 +322,7 @@
 
       let buffer = "";
       let entryFeet = null;
+      let entryInchWhole = null;
       let operandFeet = null;
       let inchWhole = null;
       let acc = 0;
@@ -394,6 +395,7 @@
       function clearEntryState() {
         buffer = "";
         entryFeet = null;
+        entryInchWhole = null;
         operandFeet = null;
         inchWhole = null;
       }
@@ -449,6 +451,15 @@
       }
 
       function getCurrentOperand() {
+        if (entryFeet !== null && entryInchWhole !== null) {
+          const fracIn = buffer !== "" ? parseBufferNumber() : 0;
+          const totalFeet = entryFeet + (entryInchWhole + fracIn) / 12;
+          return { val: totalFeet, isDim: true, hasValue: true };
+        }
+        if (entryFeet !== null && buffer !== "") {
+          const totalFeet = entryFeet + parseBufferNumber() / 12;
+          return { val: totalFeet, isDim: true, hasValue: true };
+        }
         if (inchWhole !== null && buffer !== "") {
           const totalIn = inchWhole + parseBufferNumber();
           return { val: totalIn / 12, isDim: true, hasValue: true };
@@ -648,6 +659,19 @@
         uLeft.textContent = unitMode === "FTIN" ? "FEET" : "";
         uRight.textContent = (unitMode === "FTIN" || unitMode === "IN") ? "INCH" : "";
 
+        if (entryFeet !== null && entryInchWhole !== null) {
+          if (buffer !== "") {
+            if (buffer.includes("/")) {
+              const [num = "", den = ""] = buffer.split("/");
+              lcdVal.innerHTML = `${entryFeet} - ${entryInchWhole}<span class="lcd-frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+            } else {
+              lcdVal.innerHTML = `${entryFeet} - ${entryInchWhole} <span style="font-size:18px;vertical-align:super;">${buffer}</span>`;
+            }
+          } else {
+            lcdVal.innerHTML = formatFeetInch(entryFeet + entryInchWhole / 12);
+          }
+          return;
+        }
         if (inchWhole !== null && buffer !== "") {
           if (buffer.includes("/")) {
             const [num = "", den = ""] = buffer.split("/");
@@ -717,6 +741,7 @@
           lastInputWasInch = false;
           if (convActive) { finalizeEntryToAcc(); acc = acc !== 0 ? 1 / acc : NaN; accIsDim = false; unitMode = "DEC"; tag = "1/x"; setConv(false); badge = ""; }
           else if (buffer !== "") buffer = buffer.slice(0, -1);
+          else if (entryInchWhole !== null) { entryInchWhole = null; }
           else if (inchWhole !== null) { inchWhole = null; }
           else if (operandFeet !== null) { operandFeet = null; }
           else if (entryFeet !== null) { entryFeet = 0; unitMode = "DEC"; }
@@ -803,6 +828,7 @@
         if (cmd === "feet") {
           lastInputWasInch = false;
           inchWhole = null;
+          entryInchWhole = null;
           const ftVal = (entryFeet || 0) + (buffer !== "" ? parseBufferNumber() : 0);
           entryFeet = ftVal;
           buffer = "";
@@ -815,13 +841,29 @@
           unitMode = "FTIN"; tag = "FEET"; render(); return;
         }
         if (cmd === "inch") {
-          const inVal = entryFeet !== null
-            ? entryFeet * 12 + (buffer !== "" ? parseBufferNumber() : 0)
-            : (buffer !== "" ? parseBufferNumber() : (unitMode === "FTIN" || unitMode === "IN" ? acc * 12 : 0));
+          if (entryFeet !== null) {
+            const inPart = buffer !== "" ? parseBufferNumber() : 0;
+            entryInchWhole = Number.isInteger(inPart) ? inPart : null;
+            const totalFeet = entryFeet + inPart / 12;
+            lastInputWasInch = true;
+            inchWhole = null;
+            buffer = "";
+            if (pendingOp !== null) {
+              operandFeet = totalFeet;
+              unitMode = "FTIN";
+            } else {
+              acc = totalFeet;
+              accIsDim = true;
+              unitMode = "FTIN";
+            }
+            tag = "INCH"; render(); return;
+          }
+          const inVal = buffer !== "" ? parseBufferNumber() : (unitMode === "FTIN" || unitMode === "IN" ? acc * 12 : 0);
           const inFeet = inVal / 12;
           lastInputWasInch = true;
           inchWhole = Number.isInteger(inVal) ? inVal : null;
           entryFeet = null;
+          entryInchWhole = null;
           buffer = "";
           if (pendingOp !== null) {
             operandFeet = inFeet;
@@ -843,7 +885,7 @@
 
         if (cmd === "len" || cmd === "wid" || cmd === "hgt") {
           lastInputWasInch = false;
-          if (entryFeet !== null || operandFeet !== null || inchWhole !== null || buffer !== "") dims[cmd] = activeValueFeet();
+          if (entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null || buffer !== "") dims[cmd] = activeValueFeet();
           clearEntryState();
           if (dims.len && dims.wid && dims.hgt) { acc = dims.len * dims.wid * dims.hgt; accIsDim = false; unitMode = "CUFT"; tag = "VOL"; }
           else if (dims.len && dims.wid) { acc = dims.len * dims.wid; accIsDim = false; unitMode = "SQFT"; tag = "AREA"; }
@@ -882,17 +924,17 @@
 
         if (cmd === "rise") {
           lastInputWasInch = false;
-          if (entryFeet !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.rise = activeValueFeet(); riseFromPitch = false; dims.diag = 0; clearEntryState(); }
+          if (entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.rise = activeValueFeet(); riseFromPitch = false; dims.diag = 0; clearEntryState(); }
           solveRoof(); acc = dims.rise; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "RISE"; render(); return;
         }
         if (cmd === "run") {
           lastInputWasInch = false;
-          if (entryFeet !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.run = activeValueFeet(); dims.diag = 0; irrHipMode = false; if (dims.pitch) riseFromPitch = true; clearEntryState(); }
+          if (entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.run = activeValueFeet(); dims.diag = 0; irrHipMode = false; if (dims.pitch) riseFromPitch = true; clearEntryState(); }
           solveRoof(); acc = dims.run; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "RUN"; render(); return;
         }
         if (cmd === "diag") {
           lastInputWasInch = false;
-          if (entryFeet !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.run = dims.run || activeValueFeet(); clearEntryState(); }
+          if (entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.run = dims.run || activeValueFeet(); clearEntryState(); }
           solveRoof(); acc = dims.diag || 0; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "DIAGONAL"; render(); return;
         }
 
@@ -945,7 +987,7 @@
 
         if (cmd === "stair") {
           lastInputWasInch = false;
-          if (entryFeet !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.rise = activeValueFeet(); clearEntryState(); stairCycle = 0; }
+          if (entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null || buffer !== "") { dims.rise = activeValueFeet(); clearEntryState(); stairCycle = 0; }
           const totalRiseIn = (dims.rise || acc) * 12;
           const risers = Math.max(1, Math.round(totalRiseIn / maxRiserIn));
           const riserHtIn = totalRiseIn / risers;
@@ -994,7 +1036,7 @@
           oncBtn.addEventListener("click", () => {
             if (!powered) { powered = true; fullResetState("ON"); render(); return; }
             setConv(false); setStor(false); lastInputWasInch = false; badge = "";
-            if (buffer !== "" || entryFeet !== null || operandFeet !== null || inchWhole !== null) { clearEntryState(); }
+            if (buffer !== "" || entryFeet !== null || entryInchWhole !== null || operandFeet !== null || inchWhole !== null) { clearEntryState(); }
             else {
               acc = 0; accIsDim = false; pendingOp = null; unitMode = "DEC";
               dims.diag = 0; riseFromPitch = false; jackStep = 0; hipCycle = 0;
