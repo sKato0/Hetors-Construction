@@ -40,7 +40,7 @@
       max-width: 480px;
       height: 100%;
       background: linear-gradient(180deg, var(--plate-top) 0%, var(--plate-bot) 100%);
-      padding: 8px 8px 10px;
+      padding: 7px 8px 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -50,7 +50,7 @@
       background: var(--bezel);
       color: #f3f5f7;
       border-radius: 10px;
-      padding: 7px 10px 9px;
+      padding: 6px 10px 8px;
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
     }
 
@@ -58,7 +58,7 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     .brand-title {
@@ -82,7 +82,7 @@
       padding: 6px 8px 5px;
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.38);
       color: var(--lcd-ink);
-      min-height: 92px;
+      min-height: 88px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -139,22 +139,19 @@
       font-size: 10px;
       font-weight: 900;
       padding: 0 12px 0 76px;
+      min-height: 12px;
     }
 
     .power-row {
       display: grid;
-      grid-template-columns: 0.9fr 1.15fr 1.15fr;
+      grid-template-columns: 1fr 1fr;
       align-items: center;
       gap: 8px;
-      margin: 6px 2px 2px;
+      margin: 5px 2px 2px;
     }
 
-    .reset-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-    .reset-label { font-size: 9px; font-weight: 800; color: #2b3036; }
-    .reset-hole { width: 12px; height: 12px; border-radius: 50%; background: #141619; border: none; cursor: pointer; }
-
     .pwr-btn {
-      height: 38px;
+      height: 36px;
       border-radius: 9px;
       border: 1.5px solid #121417;
       color: #fff;
@@ -171,7 +168,7 @@
     .keypad {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 4px 5px;
+      gap: 3px 5px;
       flex: 1;
       align-content: space-evenly;
     }
@@ -185,13 +182,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
-      line-height: 1.1;
+      line-height: 1.05;
       margin-bottom: 2px;
     }
 
     .key {
       width: 100%;
-      height: 44px;
+      height: 41px;
       border-radius: 8px;
       border: 1.5px solid var(--key-border);
       background: linear-gradient(180deg, #373f48 0%, var(--key-dark) 100%);
@@ -213,6 +210,19 @@
     .key.conv-active { background: linear-gradient(180deg, #ffaa2b, #d96b00); box-shadow: 0 0 0 2px #fff inset; }
     .key.tall-sub { font-size: 10.5px; line-height: 1.05; }
     .key:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e1013; }
+
+    .footer-brand {
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #262c33;
+      opacity: 0.85;
+      padding-top: 4px;
+      white-space: nowrap;
+    }
+
     .off-screen .lcd-main, .off-screen .lcd-top, .off-screen .lcd-units { opacity: 0; }
   </style>
 </head>
@@ -240,10 +250,6 @@
     </div>
 
     <div class="power-row">
-      <div class="reset-wrap">
-        <span class="reset-label">RESET</span>
-        <button class="reset-hole" id="resetBtn" title="Reset"></button>
-      </div>
       <button class="pwr-btn btn-off" id="offBtn">Off</button>
       <button class="pwr-btn btn-onc" id="oncBtn">On/C</button>
     </div>
@@ -297,6 +303,8 @@
       <div class="key-cell"><div class="sub-label">Tape</div><button class="key" onclick="handleKey('eq')">=</button></div>
       <div class="key-cell"><div class="sub-label">π</div><button class="key" onclick="handleKey('add')">+</button></div>
     </div>
+
+    <div class="footer-brand">Don Hetor Construction Company</div>
   </div>
 
   <script>
@@ -357,6 +365,25 @@
     function setConv(state) {
       convActive = state;
       if (convBtnEl) convBtnEl.classList.toggle("conv-active", convActive);
+    }
+
+    function fullResetState(nextTag = "") {
+      setConv(false);
+      buffer = "";
+      entryFeet = null;
+      acc = 0;
+      pendingOp = null;
+      justEvaluated = false;
+      memory = 0;
+      dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
+      riseFromPitch = false;
+      maxRiserIn = 7.5;
+      stairCycle = 0;
+      jackCycle = 1;
+      circCycle = 0;
+      pitchView = 0;
+      unitMode = "DEC";
+      tag = nextTag;
     }
 
     function parsePitchBuffer(str) {
@@ -440,7 +467,8 @@
         return;
       }
       if (!Number.isFinite(acc)) { lcdVal.textContent = "ERROR"; return; }
-      if (unitMode === "M") { lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m"; }
+      if (unitMode === "IN") { lcdVal.textContent = formatPlainNumber(acc); }
+      else if (unitMode === "M") { lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m"; }
       else if (unitMode === "CM") { lcdVal.textContent = (acc * 30.48).toFixed(1) + " cm"; }
       else if (unitMode === "MM") { lcdVal.textContent = (acc * 304.8).toFixed(0) + " mm"; }
       else if (unitMode === "YDS") { lcdVal.textContent = (acc / 3).toFixed(2) + " yd"; }
@@ -484,7 +512,7 @@
         else if (cmd === "pct") { finalizeEntryToAcc(); acc = Math.sqrt(Math.max(0, acc)); unitMode = "DEC"; tag = "√x"; }
         else if (cmd === "sub") { finalizeEntryToAcc(); acc = -acc; tag = "+/-"; }
         else if (cmd === "add") { acc = Math.PI; entryFeet = null; buffer = ""; unitMode = "DEC"; tag = "π"; }
-        else if (cmd === "div") { acc = 0; entryFeet = null; buffer = ""; pendingOp = null; memory = 0; dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 }; riseFromPitch = false; unitMode = "DEC"; tag = "ALL CLR"; }
+        else if (cmd === "div") { fullResetState("ALL CLR"); }
         else if (cmd === "mplus") { memory -= activeValueFeet(); entryFeet = null; buffer = ""; tag = "M-"; }
         else if (cmd === "rcl") { memory = 0; tag = "M CLR"; }
         else if (cmd === "stair") { const v = parsePitchBuffer(buffer); if (Number.isFinite(v) && v > 0) { maxRiserIn = v; tag = "MAX R " + v; } entryFeet = null; buffer = ""; }
@@ -500,11 +528,13 @@
       }
       if (cmd === "inch") {
         if (buffer !== "" || entryFeet !== null) {
-          acc = (entryFeet || 0) + (buffer !== "" ? parseBufferNumber() / 12 : 0);
-          entryFeet = acc;
-          buffer = "";
+          acc = entryFeet !== null ? entryFeet * 12 + (buffer !== "" ? parseBufferNumber() : 0) : parseBufferNumber();
+        } else if (unitMode === "FTIN") {
+          acc = acc * 12;
         }
-        unitMode = "FTIN"; tag = "INCH"; render(); return;
+        entryFeet = null;
+        buffer = "";
+        unitMode = "IN"; tag = "INCH"; render(); return;
       }
       if (cmd === "m") { if (buffer !== "") { acc = parseBufferNumber() / 0.3048; entryFeet = null; buffer = ""; } unitMode = "M"; tag = "M"; render(); return; }
       if (cmd === "yds") { if (buffer !== "") { acc = parseBufferNumber() * 3; entryFeet = null; buffer = ""; } unitMode = "YDS"; tag = "YDS"; render(); return; }
@@ -582,18 +612,16 @@
     }
 
     document.getElementById("oncBtn").addEventListener("click", () => {
-      if (!powered) { powered = true; tag = "ON"; render(); return; }
+      if (!powered) { powered = true; fullResetState("ON"); render(); return; }
       setConv(false);
       if (buffer !== "" || entryFeet !== null) { buffer = ""; entryFeet = null; }
       else { acc = 0; pendingOp = null; unitMode = "DEC"; dims.diag = 0; riseFromPitch = false; stairCycle = 0; circCycle = 0; pitchView = 0; tag = "CLR"; }
       render();
     });
-    document.getElementById("offBtn").addEventListener("click", () => { powered = false; render(); });
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      powered = true; setConv(false); buffer = ""; entryFeet = null; acc = 0; pendingOp = null; memory = 0;
-      dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
-      riseFromPitch = false; maxRiserIn = 7.5; stairCycle = 0; jackCycle = 1; circCycle = 0; pitchView = 0;
-      unitMode = "DEC"; tag = "RST"; render();
+    document.getElementById("offBtn").addEventListener("click", () => {
+      powered = false;
+      fullResetState("");
+      render();
     });
     render();
   </script>
