@@ -566,6 +566,22 @@
         return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg, common1, common2, irrJackAdj };
       }
 
+      function buildJackSequence(commonLen, adjFt, prefix) {
+        const list = [{ val: adjFt, label: `${prefix} JACK ADJ`, mode: "FTIN" }];
+        const safeAdj = Math.max(adjFt, 1e-6);
+        let n = 1;
+        while (n <= 24) {
+          const len = commonLen - safeAdj * n;
+          if (len <= 1e-6) {
+            list.push({ val: 0, label: `${prefix} JACK ${n} LEN`, mode: "FTIN" });
+            break;
+          }
+          list.push({ val: len, label: `${prefix} JACK ${n} LEN`, mode: "FTIN" });
+          n++;
+        }
+        return list;
+      }
+
       function computeJackValue(step) {
         solveRoof();
         if (step === 0) return { val: ocSpacingFt, label: "OC DIST", mode: "FTIN" };
@@ -578,34 +594,23 @@
           const adj1 = ocSpacingFt * Math.sqrt(1 + p1 * p1);
           const adj2 = pack.irrJackAdj;
 
-          const jacks1 = [];
-          for (let n = 1; n <= 12; n++) {
-            const len = pack.common1 - adj1 * n;
-            if (len <= 1e-6) { jacks1.push(0); break; }
-            jacks1.push(len);
-          }
-
-          const jacks2 = [];
-          for (let n = 1; n <= 12; n++) {
-            const len = pack.common2 - adj2 * n;
-            if (len <= 1e-6) { jacks2.push(0); break; }
-            jacks2.push(len);
-          }
-
           const p1PlumbDeg = Math.atan(p1) * 180 / Math.PI;
+          const p1LevelDeg = 90 - p1PlumbDeg;
           const p1CheekDeg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+
           const p2PlumbDeg = Math.atan(p2) * 180 / Math.PI;
+          const p2LevelDeg = 90 - p2PlumbDeg;
           const p2CheekDeg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
 
           const seq = [
-            { val: adj1, label: "P1 JACK ADJ", mode: "FTIN" },
-            ...jacks1.map((len, i) => ({ val: len, label: `P1 JACK ${i + 1} LEN`, mode: "FTIN" })),
-            { val: p1PlumbDeg, label: "P1 JACK PLUMB", mode: "DEG" },
-            { val: p1CheekDeg, label: "P1 JACK CHEEK", mode: "DEG" },
-            { val: p2PlumbDeg, label: "P2 JACK PLUMB", mode: "DEG" },
-            { val: p2CheekDeg, label: "P2 JACK CHEEK", mode: "DEG" },
-            { val: adj2, label: "P2 JACK ADJ", mode: "FTIN" },
-            ...jacks2.map((len, i) => ({ val: len, label: `P2 JACK ${i + 1} LEN`, mode: "FTIN" }))
+            ...buildJackSequence(pack.common1, adj1, "P1"),
+            { val: p1PlumbDeg, label: "P1 PLUMB CUT", mode: "DEG" },
+            { val: p1LevelDeg, label: "P1 LEVEL CUT", mode: "DEG" },
+            { val: p1CheekDeg, label: "P1 CHEEK CUT", mode: "DEG" },
+            ...buildJackSequence(pack.common2, adj2, "P2"),
+            { val: p2PlumbDeg, label: "P2 PLUMB CUT", mode: "DEG" },
+            { val: p2LevelDeg, label: "P2 LEVEL CUT", mode: "DEG" },
+            { val: p2CheekDeg, label: "P2 CHEEK CUT", mode: "DEG" }
           ];
 
           const idx = step - 1;
@@ -616,11 +621,11 @@
         const pitchSlope = (dims.pitch || 0) / 12;
         const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
         const incAdj = ocSpacingFt * factor;
-        if (step === 1) return { val: incAdj, label: "INC JACK ADJ", mode: "FTIN" };
-        const jackNum = step - 1;
         const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
-        const len = Math.max(0, common - incAdj * jackNum);
-        return { val: len, label: `JACK ${jackNum} LEN`, mode: "FTIN" };
+        const seq = buildJackSequence(common, incAdj, "");
+        const idx = step - 1;
+        if (idx >= seq.length) return { val: null, label: "OC DIST", mode: "FTIN", reset: true };
+        return seq[idx];
       }
 
       function render() {
