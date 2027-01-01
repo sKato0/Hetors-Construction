@@ -16,57 +16,198 @@
       --key-red: #c92a2a;
       --key-orange: #e87700;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
     html, body {
-      margin: 0; padding: 0; height: 100%; width: 100%;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
       background: linear-gradient(180deg, var(--plate-top) 0%, var(--plate-bot) 100%);
       font-family: Arial, Helvetica, sans-serif;
-      display: flex; justify-content: center; overflow: hidden;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
     }
+
     .faceplate {
-      width: 100%; max-width: 480px; height: 100%;
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
       background: linear-gradient(180deg, var(--plate-top) 0%, var(--plate-bot) 100%);
-      padding: 8px 8px 10px; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 8px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
+
     .top-header {
-      background: var(--bezel); color: #f3f5f7; border-radius: 10px;
-      padding: 7px 10px 9px; box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      background: var(--bezel);
+      color: #f3f5f7;
+      border-radius: 10px;
+      padding: 7px 10px 9px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
     }
-    .brand-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
-    .brand-title { font-weight: 900; font-style: italic; letter-spacing: 0.5px; font-size: 16px; text-transform: uppercase; }
-    .brand-sub { font-size: 10px; letter-spacing: 0.6px; color: #c8d0d8; }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.5px;
+      font-size: 16px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      color: #c8d0d8;
+    }
+
     .lcd {
       background: linear-gradient(180deg, #98a88b 0%, var(--lcd-bg) 28%, #b3c2a6 100%);
-      border: 2px solid #485243; border-radius: 6px; padding: 6px 8px 5px;
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.38); color: var(--lcd-ink);
-      min-height: 92px; display: flex; flex-direction: column; justify-content: space-between;
+      border: 2px solid #485243;
+      border-radius: 6px;
+      padding: 6px 8px 5px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.38);
+      color: var(--lcd-ink);
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    .lcd-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; min-height: 14px; }
-    .lcd-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; font-family: "Courier New", monospace; font-weight: 900; line-height: 1; }
-    .lcd-diag { font-size: 16px; min-width: 74px; text-transform: uppercase; }
-    .lcd-value { font-size: 33px; text-align: right; flex: 1; overflow: hidden; white-space: nowrap; }
-    .lcd-frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 14px; line-height: 1.02; margin-left: 3px; vertical-align: middle; }
+
+    .lcd-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      min-height: 14px;
+    }
+
+    .lcd-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: "Courier New", monospace;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .lcd-diag {
+      font-size: 16px;
+      min-width: 74px;
+      text-transform: uppercase;
+    }
+
+    .lcd-value {
+      font-size: 33px;
+      text-align: right;
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .lcd-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 14px;
+      line-height: 1.02;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+
     .lcd-frac .num { border-bottom: 1.5px solid var(--lcd-ink); padding: 0 2px; }
     .lcd-frac .den { padding: 0 2px; }
-    .lcd-units { display: flex; justify-content: space-between; font-size: 10px; font-weight: 900; padding: 0 12px 0 76px; }
-    .power-row { display: grid; grid-template-columns: 0.9fr 1.15fr 1.15fr; align-items: center; gap: 8px; margin: 6px 2px 2px; }
+
+    .lcd-units {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 0 12px 0 76px;
+    }
+
+    .power-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.15fr 1.15fr;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 2px 2px;
+    }
+
     .reset-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .reset-label { font-size: 9px; font-weight: 800; color: #2b3036; }
     .reset-hole { width: 12px; height: 12px; border-radius: 50%; background: #141619; border: none; cursor: pointer; }
-    .pwr-btn { height: 38px; border-radius: 9px; border: 1.5px solid #121417; color: #fff; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 3px 0 #111316; }
+
+    .pwr-btn {
+      height: 38px;
+      border-radius: 9px;
+      border: 1.5px solid #121417;
+      color: #fff;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #111316;
+    }
+
     .pwr-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #111316; }
     .btn-off { background: linear-gradient(180deg, #32373e, #1d2126); }
     .btn-onc { background: linear-gradient(180deg, #e03131, var(--key-red)); }
-    .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 5px; flex: 1; align-content: space-evenly; }
-    .key-cell { display: flex; flex-direction: column; align-items: center; }
-    .sub-label { font-size: 9px; font-weight: 800; color: #1f2429; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.1; margin-bottom: 2px; }
-    .key {
-      width: 100%; height: 44px; border-radius: 8px; border: 1.5px solid var(--key-border);
-      background: linear-gradient(180deg, #373f48 0%, var(--key-dark) 100%);
-      color: #f4f6f8; font-weight: 800; font-size: 13px; line-height: 1;
-      display: flex; align-items: center; justify-content: center; text-align: center;
-      cursor: pointer; padding: 0 2px; box-shadow: 0 3px 0 #0e1013;
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px 5px;
+      flex: 1;
+      align-content: space-evenly;
     }
+
+    .key-cell { display: flex; flex-direction: column; align-items: center; }
+    .sub-label {
+      font-size: 9px;
+      font-weight: 800;
+      color: #1f2429;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      line-height: 1.1;
+      margin-bottom: 2px;
+    }
+
+    .key {
+      width: 100%;
+      height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid var(--key-border);
+      background: linear-gradient(180deg, #373f48 0%, var(--key-dark) 100%);
+      color: #f4f6f8;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 0 2px;
+      box-shadow: 0 3px 0 #0e1013;
+    }
+
     .key.num { font-size: 19px; font-weight: 900; }
     .key.conv { background: linear-gradient(180deg, #f38800, var(--key-orange)); font-size: 13px; }
     .key.conv-active { background: linear-gradient(180deg, #ffaa2b, #d96b00); box-shadow: 0 0 0 2px #fff inset; }
@@ -84,16 +225,16 @@
       </div>
       <div class="lcd" id="lcd">
         <div class="lcd-top">
-          <span id="lcdMode">FT-IN 1/16</span>
+          <span id="lcdMode"></span>
           <span id="lcdMem"></span>
         </div>
         <div class="lcd-main">
           <span class="lcd-diag" id="lcdTag"></span>
-          <span class="lcd-value" id="lcdVal">0-0</span>
+          <span class="lcd-value" id="lcdVal">0</span>
         </div>
         <div class="lcd-units">
-          <span id="uLeft">FEET</span>
-          <span id="uRight">INCH</span>
+          <span id="uLeft"></span>
+          <span id="uRight"></span>
         </div>
       </div>
     </div>
@@ -168,7 +309,7 @@
     let justEvaluated = false;
     let memory = 0;
     let tag = "";
-    let unitMode = "FTIN";
+    let unitMode = "DEC";
     let dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
     let riseFromPitch = false;
     let maxRiserIn = 7.5;
@@ -205,6 +346,12 @@
         return `${sign}${outFt}-${inch}<span class="lcd-frac"><span class="num">${num/g}</span><span class="den">${denom/g}</span></span>`;
       }
       return `${sign}${outFt}-${inch}`;
+    }
+
+    function formatPlainNumber(n) {
+      if (!Number.isFinite(n)) return "ERR";
+      if (Math.abs(n) < 1e-12) return "0";
+      return Number(n.toFixed(6)).toString();
     }
 
     function setConv(state) {
@@ -281,35 +428,38 @@
       lcdMem.textContent = (convActive ? "CONV " : "") + (memory !== 0 ? "M" : "");
       uLeft.textContent = unitMode === "FTIN" ? "FEET" : "";
       uRight.textContent = unitMode === "FTIN" ? "INCH" : "";
+      lcdMode.textContent = "";
 
-      if (entryFeet !== null || buffer !== "") {
-        const preview = activeValueFeet();
-        lcdMode.textContent = buffer.includes("/") ? "FRAC IN" : "ENTRY";
-        if (unitMode === "FTIN" || entryFeet !== null) lcdVal.innerHTML = formatFeetInch(preview);
-        else lcdVal.textContent = buffer;
+      if (buffer !== "" && entryFeet === null) {
+        lcdVal.textContent = buffer;
         return;
       }
-      if (!Number.isFinite(acc)) { lcdVal.textContent = "ERROR"; lcdMode.textContent = ""; return; }
-      if (unitMode === "M") { lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m"; lcdMode.textContent = "METERS"; }
-      else if (unitMode === "CM") { lcdVal.textContent = (acc * 30.48).toFixed(1) + " cm"; lcdMode.textContent = "CENTIM."; }
-      else if (unitMode === "MM") { lcdVal.textContent = (acc * 304.8).toFixed(0) + " mm"; lcdMode.textContent = "MILLIM."; }
-      else if (unitMode === "YDS") { lcdVal.textContent = (acc / 3).toFixed(2) + " yd"; lcdMode.textContent = "YARDS"; }
-      else if (unitMode === "DEC") { lcdVal.textContent = acc.toFixed(3); lcdMode.textContent = "DECIMAL"; }
-      else if (unitMode === "SQFT") { lcdVal.textContent = acc.toFixed(2) + " sf"; lcdMode.textContent = "SQ FT"; }
-      else if (unitMode === "CUFT") { lcdVal.textContent = acc.toFixed(2) + " cf"; lcdMode.textContent = "CU FT"; }
-      else if (unitMode === "DEG") { lcdVal.textContent = acc.toFixed(2) + "°"; lcdMode.textContent = "DEGREES"; }
-      else { lcdVal.innerHTML = formatFeetInch(acc); lcdMode.textContent = "FT-IN 1/16"; }
+      if (entryFeet !== null) {
+        const preview = entryFeet + (buffer !== "" ? parseBufferNumber() / 12 : 0);
+        lcdVal.innerHTML = formatFeetInch(preview);
+        return;
+      }
+      if (!Number.isFinite(acc)) { lcdVal.textContent = "ERROR"; return; }
+      if (unitMode === "M") { lcdVal.textContent = (acc * 0.3048).toFixed(3) + " m"; }
+      else if (unitMode === "CM") { lcdVal.textContent = (acc * 30.48).toFixed(1) + " cm"; }
+      else if (unitMode === "MM") { lcdVal.textContent = (acc * 304.8).toFixed(0) + " mm"; }
+      else if (unitMode === "YDS") { lcdVal.textContent = (acc / 3).toFixed(2) + " yd"; }
+      else if (unitMode === "SQFT") { lcdVal.textContent = acc.toFixed(2) + " sf"; }
+      else if (unitMode === "CUFT") { lcdVal.textContent = acc.toFixed(2) + " cf"; }
+      else if (unitMode === "DEG") { lcdVal.textContent = acc.toFixed(2) + "°"; }
+      else if (unitMode === "FTIN") { lcdVal.innerHTML = formatFeetInch(acc); }
+      else { lcdVal.textContent = formatPlainNumber(acc); }
     }
 
     function handleKey(cmd) {
       if (!powered) return;
       if (cmd === "conv") { setConv(!convActive); render(); return; }
       if (/^[0-9]$/.test(cmd) && !convActive) {
-        if (justEvaluated && pendingOp === null) { acc = 0; entryFeet = null; justEvaluated = false; }
+        if (justEvaluated && pendingOp === null) { acc = 0; entryFeet = null; unitMode = "DEC"; justEvaluated = false; }
         buffer += cmd; tag = ""; render(); return;
       }
       if (cmd === "dot" && !convActive) {
-        if (justEvaluated && pendingOp === null) { acc = 0; entryFeet = null; justEvaluated = false; }
+        if (justEvaluated && pendingOp === null) { acc = 0; entryFeet = null; unitMode = "DEC"; justEvaluated = false; }
         if (!buffer.includes(".") && !buffer.includes("/")) buffer = (buffer || "0") + ".";
         render(); return;
       }
@@ -317,7 +467,7 @@
       if (cmd === "back") {
         if (convActive) { finalizeEntryToAcc(); acc = acc !== 0 ? 1 / acc : NaN; unitMode = "DEC"; tag = "1/x"; setConv(false); }
         else if (buffer !== "") buffer = buffer.slice(0, -1);
-        else if (entryFeet !== null) entryFeet = 0;
+        else if (entryFeet !== null) { entryFeet = 0; unitMode = "DEC"; }
         render(); return;
       }
       if (convActive) {
@@ -334,14 +484,28 @@
         else if (cmd === "pct") { finalizeEntryToAcc(); acc = Math.sqrt(Math.max(0, acc)); unitMode = "DEC"; tag = "√x"; }
         else if (cmd === "sub") { finalizeEntryToAcc(); acc = -acc; tag = "+/-"; }
         else if (cmd === "add") { acc = Math.PI; entryFeet = null; buffer = ""; unitMode = "DEC"; tag = "π"; }
-        else if (cmd === "div") { acc = 0; entryFeet = null; buffer = ""; pendingOp = null; memory = 0; dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 }; riseFromPitch = false; unitMode = "FTIN"; tag = "ALL CLR"; }
+        else if (cmd === "div") { acc = 0; entryFeet = null; buffer = ""; pendingOp = null; memory = 0; dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 }; riseFromPitch = false; unitMode = "DEC"; tag = "ALL CLR"; }
         else if (cmd === "mplus") { memory -= activeValueFeet(); entryFeet = null; buffer = ""; tag = "M-"; }
         else if (cmd === "rcl") { memory = 0; tag = "M CLR"; }
         else if (cmd === "stair") { const v = parsePitchBuffer(buffer); if (Number.isFinite(v) && v > 0) { maxRiserIn = v; tag = "MAX R " + v; } entryFeet = null; buffer = ""; }
         render(); return;
       }
-      if (cmd === "feet") { entryFeet = (entryFeet || 0) + parseBufferNumber(); buffer = ""; unitMode = "FTIN"; tag = "FEET"; render(); return; }
-      if (cmd === "inch") { entryFeet = (entryFeet || 0) + parseBufferNumber() / 12; buffer = ""; unitMode = "FTIN"; tag = "INCH"; render(); return; }
+      if (cmd === "feet") {
+        if (buffer !== "" || entryFeet !== null) {
+          acc = (entryFeet || 0) + (buffer !== "" ? parseBufferNumber() : 0);
+          entryFeet = acc;
+          buffer = "";
+        }
+        unitMode = "FTIN"; tag = "FEET"; render(); return;
+      }
+      if (cmd === "inch") {
+        if (buffer !== "" || entryFeet !== null) {
+          acc = (entryFeet || 0) + (buffer !== "" ? parseBufferNumber() / 12 : 0);
+          entryFeet = acc;
+          buffer = "";
+        }
+        unitMode = "FTIN"; tag = "INCH"; render(); return;
+      }
       if (cmd === "m") { if (buffer !== "") { acc = parseBufferNumber() / 0.3048; entryFeet = null; buffer = ""; } unitMode = "M"; tag = "M"; render(); return; }
       if (cmd === "yds") { if (buffer !== "") { acc = parseBufferNumber() * 3; entryFeet = null; buffer = ""; } unitMode = "YDS"; tag = "YDS"; render(); return; }
       if (["add", "sub", "mul", "div"].includes(cmd)) { commitOp(cmd); tag = cmd.toUpperCase(); render(); return; }
@@ -421,7 +585,7 @@
       if (!powered) { powered = true; tag = "ON"; render(); return; }
       setConv(false);
       if (buffer !== "" || entryFeet !== null) { buffer = ""; entryFeet = null; }
-      else { acc = 0; pendingOp = null; unitMode = "FTIN"; dims.diag = 0; riseFromPitch = false; stairCycle = 0; circCycle = 0; pitchView = 0; tag = "CLR"; }
+      else { acc = 0; pendingOp = null; unitMode = "DEC"; dims.diag = 0; riseFromPitch = false; stairCycle = 0; circCycle = 0; pitchView = 0; tag = "CLR"; }
       render();
     });
     document.getElementById("offBtn").addEventListener("click", () => { powered = false; render(); });
@@ -429,7 +593,7 @@
       powered = true; setConv(false); buffer = ""; entryFeet = null; acc = 0; pendingOp = null; memory = 0;
       dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
       riseFromPitch = false; maxRiserIn = 7.5; stairCycle = 0; jackCycle = 1; circCycle = 0; pitchView = 0;
-      unitMode = "FTIN"; tag = "RST"; render();
+      unitMode = "DEC"; tag = "RST"; render();
     });
     render();
   </script>
