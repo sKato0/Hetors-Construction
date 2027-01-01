@@ -568,24 +568,59 @@
 
       function computeJackValue(step) {
         solveRoof();
-        if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
+        if (step === 0) return { val: ocSpacingFt, label: "OC DIST", mode: "FTIN" };
 
         if (irrHipMode) {
           const pack = computeIrregularHipPack();
-          if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
-          const n = step - 1;
-          const len = Math.max(0, pack.common2 - pack.irrJackAdj * n);
-          return { val: len, label: `IRR JACK ${n} LEN` };
+          const p1 = (dims.pitch || 12) / 12;
+          const p2 = (irrPitchIn || dims.pitch || 12) / 12;
+
+          const adj1 = ocSpacingFt * Math.sqrt(1 + p1 * p1);
+          const adj2 = pack.irrJackAdj;
+
+          const jacks1 = [];
+          for (let n = 1; n <= 12; n++) {
+            const len = pack.common1 - adj1 * n;
+            if (len <= 1e-6) { jacks1.push(0); break; }
+            jacks1.push(len);
+          }
+
+          const jacks2 = [];
+          for (let n = 1; n <= 12; n++) {
+            const len = pack.common2 - adj2 * n;
+            if (len <= 1e-6) { jacks2.push(0); break; }
+            jacks2.push(len);
+          }
+
+          const p1PlumbDeg = Math.atan(p1) * 180 / Math.PI;
+          const p1CheekDeg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+          const p2PlumbDeg = Math.atan(p2) * 180 / Math.PI;
+          const p2CheekDeg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+
+          const seq = [
+            { val: adj1, label: "P1 JACK ADJ", mode: "FTIN" },
+            ...jacks1.map((len, i) => ({ val: len, label: `P1 JACK ${i + 1} LEN`, mode: "FTIN" })),
+            { val: p1PlumbDeg, label: "P1 JACK PLUMB", mode: "DEG" },
+            { val: p1CheekDeg, label: "P1 JACK CHEEK", mode: "DEG" },
+            { val: p2PlumbDeg, label: "P2 JACK PLUMB", mode: "DEG" },
+            { val: p2CheekDeg, label: "P2 JACK CHEEK", mode: "DEG" },
+            { val: adj2, label: "P2 JACK ADJ", mode: "FTIN" },
+            ...jacks2.map((len, i) => ({ val: len, label: `P2 JACK ${i + 1} LEN`, mode: "FTIN" }))
+          ];
+
+          const idx = step - 1;
+          if (idx >= seq.length) return { val: null, label: "OC DIST", mode: "FTIN", reset: true };
+          return seq[idx];
         }
 
         const pitchSlope = (dims.pitch || 0) / 12;
         const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
         const incAdj = ocSpacingFt * factor;
-        if (step === 1) return { val: incAdj, label: "INC JACK ADJ" };
+        if (step === 1) return { val: incAdj, label: "INC JACK ADJ", mode: "FTIN" };
         const jackNum = step - 1;
         const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
         const len = Math.max(0, common - incAdj * jackNum);
-        return { val: len, label: `JACK ${jackNum} LEN` };
+        return { val: len, label: `JACK ${jackNum} LEN`, mode: "FTIN" };
       }
 
       function render() {
@@ -868,9 +903,16 @@
 
         if (cmd === "jack") {
           lastInputWasInch = false;
-          const res = computeJackValue(jackStep);
-          acc = res.val; accIsDim = true; unitMode = "FTIN"; tag = res.label;
-          jackStep = jackStep >= 7 ? 0 : jackStep + 1;
+          let res = computeJackValue(jackStep);
+          if (res.reset) {
+            jackStep = 0;
+            res = computeJackValue(0);
+          }
+          acc = res.val;
+          accIsDim = res.mode === "FTIN";
+          unitMode = res.mode;
+          tag = res.label;
+          jackStep++;
           entryFeet = null; operandFeet = null; buffer = ""; render(); return;
         }
 
