@@ -322,7 +322,7 @@
     let entryFeet = null;
     let operandFeet = null;
     let operandIsDim = false;
-    let acc = 0; // En pies cuando accIsDim === true
+    let acc = 0;
     let accIsDim = false;
     let pendingOp = null;
     let justEvaluated = false;
@@ -581,8 +581,32 @@
       else { lcdVal.textContent = formatPlainNumber(acc); }
     }
 
+    function computeIrregularHipPack() {
+      solveRoof();
+      const p1 = (dims.pitch || 12) / 12;
+      const p2 = (irrPitchIn || dims.pitch || 12) / 12;
+      const run = dims.run || 10;
+      const rise = dims.rise || p1 * run;
+      const hipRun = Math.hypot(run, run * (p1 / Math.max(p2, 1e-6)));
+      const hipLen = Math.hypot(rise, hipRun);
+      const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
+      const levelDeg = 90 - plumbDeg;
+      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+      const irrJackAdj = ocSpacingFt * Math.sqrt(1 + ((p1 + p2) / 2) ** 2);
+      return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg, irrJackAdj };
+    }
+
     function computeJackValue(step) {
       solveRoof();
+      if (irrHipMode) {
+        const pack = computeIrregularHipPack();
+        if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
+        if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
+        const n = step - 1;
+        const len = Math.max(0, (dims.diag || pack.hipLen) - pack.irrJackAdj * n);
+        return { val: len, label: `IRR JACK ${n} LEN` };
+      }
       if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
       const pitchSlope = (dims.pitch || 0) / 12;
       const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
@@ -592,20 +616,6 @@
       const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
       const len = Math.max(0, common - incAdj * jackNum);
       return { val: len, label: `JACK ${jackNum} LEN` };
-    }
-
-    function computeIrregularHipPack() {
-      const p1 = (dims.pitch || 12) / 12;
-      const p2 = (irrPitchIn || dims.pitch || 12) / 12;
-      const run = dims.run || 10;
-      const hipRun = run * Math.SQRT2;
-      const hipRise = Math.max(dims.rise || 0, p1 * run);
-      const hipLen = Math.hypot(hipRise, hipRun);
-      const plumbDeg = Math.atan(hipRise / hipRun) * 180 / Math.PI;
-      const levelDeg = 90 - plumbDeg;
-      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
-      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
-      return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg };
     }
 
     function handleKey(cmd) {
@@ -663,6 +673,7 @@
           irrPitchIn = pVal;
           irrHipMode = true;
           irrCycle = 0;
+          jackStep = 0;
           lastInputWasInch = false;
           entryFeet = null; operandFeet = null; buffer = "";
           const pack = computeIrregularHipPack();
@@ -767,6 +778,7 @@
         if (Number.isFinite(pitchSource)) {
           dims.pitch = pitchSource;
           dims.diag = 0;
+          irrHipMode = false;
           riseFromPitch = true;
           solveRoof();
           acc = dims.pitch;
@@ -792,7 +804,7 @@
       }
       if (cmd === "run") {
         lastInputWasInch = false;
-        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.run = activeValueFeet(); dims.diag = 0; if (dims.pitch) riseFromPitch = true; entryFeet = null; operandFeet = null; buffer = ""; }
+        if (entryFeet !== null || operandFeet !== null || buffer !== "") { dims.run = activeValueFeet(); dims.diag = 0; irrHipMode = false; if (dims.pitch) riseFromPitch = true; entryFeet = null; operandFeet = null; buffer = ""; }
         solveRoof(); acc = dims.run; accIsDim = true; pendingOp = null; justEvaluated = false; unitMode = "FTIN"; tag = "RUN"; render(); return;
       }
       if (cmd === "diag") {
