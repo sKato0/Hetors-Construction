@@ -587,27 +587,28 @@
       const p2 = (irrPitchIn || dims.pitch || 12) / 12;
       const run = dims.run || 10;
       const rise = dims.rise || p1 * run;
-      const hipRun = Math.hypot(run, run * (p1 / Math.max(p2, 1e-6)));
+      const ratio = p1 / Math.max(p2, 1e-6);
+      const hipRun = run * Math.sqrt(1 + ratio * ratio);
       const hipLen = Math.hypot(rise, hipRun);
       const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
       const levelDeg = 90 - plumbDeg;
       const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
       const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
-      const irrJackAdj = ocSpacingFt * Math.sqrt(1 + ((p1 + p2) / 2) ** 2);
+      const irrJackAdj = ocSpacingFt * Math.sqrt(1 + p2 * p2);
       return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg, irrJackAdj };
     }
 
     function computeJackValue(step) {
       solveRoof();
+      if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
       if (irrHipMode) {
         const pack = computeIrregularHipPack();
-        if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
         if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
         const n = step - 1;
-        const len = Math.max(0, (dims.diag || pack.hipLen) - pack.irrJackAdj * n);
+        const baseLen = Math.max(dims.diag || 0, pack.hipLen);
+        const len = Math.max(0, baseLen - pack.irrJackAdj * n);
         return { val: len, label: `IRR JACK ${n} LEN` };
       }
-      if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
       const pitchSlope = (dims.pitch || 0) / 12;
       const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
       const incAdj = ocSpacingFt * factor;
