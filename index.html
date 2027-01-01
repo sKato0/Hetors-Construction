@@ -508,6 +508,7 @@
             unitMode = "DEC";
           } else {
             acc = acc / val;
+            accIsDim = accIsDim || op.isDim;
             unitMode = accIsDim ? "FTIN" : "DEC";
           }
         }
@@ -585,30 +586,51 @@
       solveRoof();
       const p1 = (dims.pitch || 12) / 12;
       const p2 = (irrPitchIn || dims.pitch || 12) / 12;
-      const run = dims.run || 10;
-      const rise = dims.rise || p1 * run;
-      const ratio = p1 / Math.max(p2, 1e-6);
-      const hipRun = run * Math.sqrt(1 + ratio * ratio);
+      const run1 = dims.run || 10;
+      const rise = dims.rise || p1 * run1;
+      const run2 = rise / Math.max(p2, 1e-6);
+
+      const hipRun = Math.hypot(run1, run2);
       const hipLen = Math.hypot(rise, hipRun);
+
       const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
       const levelDeg = 90 - plumbDeg;
-      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
-      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
+
+      const plan1 = Math.atan(run2 / Math.max(run1, 1e-6));
+      const plan2 = Math.atan(run1 / Math.max(run2, 1e-6));
+
+      const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(plan1)) * 180 / Math.PI;
+      const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(plan2)) * 180 / Math.PI;
+
+      const common1 = Math.hypot(rise, run1);
+      const common2 = Math.hypot(rise, run2);
+
       const irrJackAdj = ocSpacingFt * Math.sqrt(1 + p2 * p2);
-      return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg, irrJackAdj };
+
+      return {
+        hipLen,
+        plumbDeg,
+        levelDeg,
+        cheek1Deg,
+        cheek2Deg,
+        common1,
+        common2,
+        irrJackAdj
+      };
     }
 
     function computeJackValue(step) {
       solveRoof();
       if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
+
       if (irrHipMode) {
         const pack = computeIrregularHipPack();
         if (step === 1) return { val: pack.irrJackAdj, label: "IRR JACK ADJ" };
         const n = step - 1;
-        const baseLen = Math.max(dims.diag || 0, pack.hipLen);
-        const len = Math.max(0, baseLen - pack.irrJackAdj * n);
+        const len = Math.max(0, pack.common2 - pack.irrJackAdj * n);
         return { val: len, label: `IRR JACK ${n} LEN` };
       }
+
       const pitchSlope = (dims.pitch || 0) / 12;
       const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
       const incAdj = ocSpacingFt * factor;
@@ -670,7 +692,11 @@
       if (convActive) {
         setConv(false); badge = "";
         if (cmd === "hipv") {
-          const pVal = buffer !== "" ? parseBufferNumber() : (dims.pitch || 12);
+          const pVal =
+            buffer !== "" ? parsePitchBuffer(buffer)
+            : entryFeet !== null ? entryFeet * 12
+            : (lastInputWasInch || unitMode === "IN") && acc > 0 ? (accIsDim ? acc * 12 : acc)
+            : (dims.pitch || 12);
           irrPitchIn = pVal;
           irrHipMode = true;
           irrCycle = 0;
