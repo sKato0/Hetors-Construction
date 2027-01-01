@@ -330,8 +330,8 @@
 
     let dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0, diag: 0 };
     let riseFromPitch = false;
-    let ocSpacingFt = 2;
-    let jackStep = 0;
+    let ocSpacingFt = 2; // 24 in por defecto
+    let jackStep = 0; // 0: OC dist, 1: inc jack adj, 2..7: jack 1..6 len
     let hipCycle = 0;
     let irrHipMode = false;
     let irrPitchIn = 0;
@@ -514,13 +514,15 @@
 
     function computeJackValue(step) {
       solveRoof();
+      if (step === 0) return { val: ocSpacingFt, label: "OC DIST" };
       const pitchSlope = (dims.pitch || 0) / 12;
       const factor = Math.sqrt(1 + pitchSlope * pitchSlope);
       const incAdj = ocSpacingFt * factor;
-      if (step === 0) return { val: incAdj, label: "INC JACK ADJ" };
+      if (step === 1) return { val: incAdj, label: "INC JACK ADJ" };
+      const jackNum = step - 1;
       const common = dims.diag || Math.hypot(dims.rise || 0, dims.run || 0);
-      const len = Math.max(0, common - incAdj * step);
-      return { val: len, label: `JACK ${step} LEN` };
+      const len = Math.max(0, common - incAdj * jackNum);
+      return { val: len, label: `JACK ${jackNum} LEN` };
     }
 
     function computeIrregularHipPack() {
@@ -571,6 +573,7 @@
             acc = rawIn;
             unitMode = "IN";
             entryFeet = null; buffer = "";
+            jackStep = 0;
             tag = "JACK O.C.";
             badge = "STORED";
           }
@@ -601,7 +604,23 @@
         } else if (cmd === "7") { finalizeEntryToAcc(); unitMode = "CM"; tag = "CM"; }
         else if (cmd === "9") { finalizeEntryToAcc(); unitMode = "MM"; tag = "MM"; }
         else if (cmd === "8") { finalizeEntryToAcc(); acc = (dims.len && dims.wid ? dims.len * dims.wid * (dims.hgt || 1) : acc) * 12; unitMode = "DEC"; tag = "BD FT"; }
-        else if (cmd === "5") { finalizeEntryToAcc(); acc = Math.ceil((dims.len || acc) * 12 / 16) + 1; unitMode = "DEC"; tag = "STUDS"; }
+        else if (cmd === "5") {
+          const rawIn = buffer !== "" ? parseBufferNumber() : (unitMode === "IN" ? acc : 0);
+          if (rawIn > 0 && rawIn <= 48) {
+            ocSpacingFt = rawIn / 12;
+            acc = rawIn;
+            unitMode = "IN";
+            jackStep = 0;
+            tag = "OC STORED";
+            badge = "STORED";
+            entryFeet = null; buffer = "";
+          } else {
+            finalizeEntryToAcc();
+            acc = Math.ceil((dims.len || acc) * 12 / (ocSpacingFt * 12)) + 1;
+            unitMode = "DEC";
+            tag = "STUDS";
+          }
+        }
         else if (cmd === "dot") { finalizeEntryToAcc(); acc = Math.atan((dims.pitch || 0) / 12) * 180 / Math.PI; unitMode = "DEG"; tag = "DEG"; }
         else if (cmd === "hgt") { finalizeEntryToAcc(); acc = acc * acc; unitMode = "DEC"; tag = "x²"; }
         else if (cmd === "pct") { finalizeEntryToAcc(); acc = Math.sqrt(Math.max(0, acc)); unitMode = "DEC"; tag = "√x"; }
@@ -730,7 +749,7 @@
         lastInputWasInch = false;
         const res = computeJackValue(jackStep);
         acc = res.val; unitMode = "FTIN"; tag = res.label;
-        jackStep = jackStep >= 6 ? 0 : jackStep + 1;
+        jackStep = jackStep >= 7 ? 0 : jackStep + 1;
         entryFeet = null; buffer = ""; render(); return;
       }
 
