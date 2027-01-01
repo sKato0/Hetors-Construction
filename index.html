@@ -552,18 +552,28 @@
         const plumbDeg = hipRun ? Math.atan(rise / hipRun) * 180 / Math.PI : 0;
         const levelDeg = 90 - plumbDeg;
 
-        const plan1 = Math.atan(run2 / Math.max(run1, 1e-6));
-        const plan2 = Math.atan(run1 / Math.max(run2, 1e-6));
-
-        const cheek1Deg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(plan1)) * 180 / Math.PI;
-        const cheek2Deg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(plan2)) * 180 / Math.PI;
+        // Ángulo en planta entre la cadera y cada pared (51.34° y 38.66° para 8/12 y 10/12)
+        const plan1Deg = Math.atan(run2 / Math.max(run1, 1e-6)) * 180 / Math.PI;
+        const plan2Deg = Math.atan(run1 / Math.max(run2, 1e-6)) * 180 / Math.PI;
 
         const common1 = Math.hypot(rise, run1);
         const common2 = Math.hypot(rise, run2);
 
-        const irrJackAdj = ocSpacingFt * Math.sqrt(1 + p2 * p2);
+        // Ajuste incremental exacto de cada lado irregular (Construction Master Pro)
+        const adj1 = ocSpacingFt * (p2 / Math.max(p1, 1e-6)) * Math.sqrt(1 + p1 * p1);
+        const adj2 = ocSpacingFt * (p1 / Math.max(p2, 1e-6)) * Math.sqrt(1 + p2 * p2);
 
-        return { hipLen, plumbDeg, levelDeg, cheek1Deg, cheek2Deg, common1, common2, irrJackAdj };
+        return {
+          hipLen,
+          plumbDeg,
+          levelDeg,
+          cheek1Deg: plan2Deg, // 51.34° para P1 (8/12)
+          cheek2Deg: plan1Deg, // 38.66° para P2 (10/12)
+          common1,
+          common2,
+          adj1,
+          adj2
+        };
       }
 
       function buildJackSequence(commonLen, adjFt, prefix) {
@@ -572,7 +582,7 @@
         let n = 1;
         while (n <= 24) {
           const len = commonLen - safeAdj * n;
-          if (len <= 1e-6) {
+          if (len <= 1e-4) {
             list.push({ val: 0, label: `${prefix} JACK ${n} LEN`, mode: "FTIN" });
             break;
           }
@@ -591,26 +601,22 @@
           const p1 = (dims.pitch || 12) / 12;
           const p2 = (irrPitchIn || dims.pitch || 12) / 12;
 
-          const adj1 = ocSpacingFt * Math.sqrt(1 + p1 * p1);
-          const adj2 = pack.irrJackAdj;
-
           const p1PlumbDeg = Math.atan(p1) * 180 / Math.PI;
           const p1LevelDeg = 90 - p1PlumbDeg;
-          const p1CheekDeg = Math.atan(Math.sin(Math.atan(p1)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
 
           const p2PlumbDeg = Math.atan(p2) * 180 / Math.PI;
           const p2LevelDeg = 90 - p2PlumbDeg;
-          const p2CheekDeg = Math.atan(Math.sin(Math.atan(p2)) * Math.tan(Math.PI / 4)) * 180 / Math.PI;
 
           const seq = [
-            ...buildJackSequence(pack.common1, adj1, "P1"),
+            ...buildJackSequence(pack.common1, pack.adj1, "P1"),
             { val: p1PlumbDeg, label: "P1 PLUMB CUT", mode: "DEG" },
             { val: p1LevelDeg, label: "P1 LEVEL CUT", mode: "DEG" },
-            { val: p1CheekDeg, label: "P1 CHEEK CUT", mode: "DEG" },
-            ...buildJackSequence(pack.common2, adj2, "P2"),
+            { val: pack.cheek1Deg, label: "P1 CHEEK CUT", mode: "DEG" },
+            { val: ocSpacingFt, label: "P2 OC DIST", mode: "FTIN" },
+            ...buildJackSequence(pack.common2, pack.adj2, "P2"),
             { val: p2PlumbDeg, label: "P2 PLUMB CUT", mode: "DEG" },
             { val: p2LevelDeg, label: "P2 LEVEL CUT", mode: "DEG" },
-            { val: p2CheekDeg, label: "P2 CHEEK CUT", mode: "DEG" }
+            { val: pack.cheek2Deg, label: "P2 CHEEK CUT", mode: "DEG" }
           ];
 
           const idx = step - 1;
