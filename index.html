@@ -1,233 +1,523 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>Hetor's construction</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hetor's Construction</title>
   <style>
     :root {
-      --bg: #16181d; --panel: #22262e; --lcd: #9fb398; --lcd-text: #141a12;
-      --key-num: #323742; --key-fn: #d97724; --key-unit: #2b5b84; --key-op: #454c59; --text: #f2f4f8;
+      --shell: #ff8c00;
+      --shell-dark: #d96b00;
+      --shell-light: #ffa733;
+      --bezel: #15171a;
+      --plate-top: #e8ecf0;
+      --plate-bot: #cfd5dc;
+      --lcd-bg: #a9b89c;
+      --lcd-ink: #1e271c;
+      --key-dark: #252b32;
+      --key-border: #111418;
+      --key-red: #c92a2a;
+      --key-orange: #e87700;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #101215;
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
     }
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; background: #101216; border-bottom: 1px solid #2c313c;
+
+    .body-shell {
+      width: 100%;
+      max-width: 440px;
+      margin: 8px auto 18px;
+      padding: 16px 10px 14px;
+      border-radius: 26px 26px 34px 34px;
+      background: linear-gradient(180deg, var(--shell-light) 0%, var(--shell) 14%, var(--shell-dark) 100%);
+      box-shadow:
+        inset 0 2px 3px rgba(255,255,255,0.45),
+        inset 0 -4px 8px rgba(0,0,0,0.35),
+        0 14px 30px rgba(0,0,0,0.65);
+      position: relative;
     }
-    header h1 { font-size: 13px; margin: 0; letter-spacing: .4px; color: #f59e0b; }
-    .tabs { display: flex; gap: 6px; }
-    .tab { background: #252a34; color: #cbd5e1; border: 0; padding: 6px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-    .tab.active { background: #f59e0b; color: #111; }
+
+    .bumper {
+      height: 12px;
+      width: 66%;
+      margin: -6px auto 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #3a3f47, #16191d);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 3px 6px rgba(0,0,0,0.45);
+    }
+
+    .faceplate {
+      background: linear-gradient(180deg, var(--plate-top) 0%, var(--plate-bot) 100%);
+      border-radius: 16px 16px 24px 24px;
+      padding: 10px 9px 10px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.85), 0 4px 10px rgba(0,0,0,0.35);
+    }
+
+    .top-header {
+      background: var(--bezel);
+      color: #f3f5f7;
+      border-radius: 10px 10px 4px 4px;
+      padding: 6px 10px 8px;
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.4px;
+      font-size: 15px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 9px;
+      letter-spacing: 0.6px;
+      color: #c8d0d8;
+      white-space: nowrap;
+    }
+
     .lcd {
-      background: var(--lcd); color: var(--lcd-text); margin: 8px 10px; padding: 10px 12px;
-      border-radius: 8px; border: 3px solid #3a404c; min-height: 92px;
-      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, #98a88b 0%, var(--lcd-bg) 28%, #b3c2a6 100%);
+      border: 2px solid #485243;
+      border-radius: 6px;
+      padding: 6px 8px 5px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.38);
+      color: var(--lcd-ink);
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
     }
-    .lcd-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: .85; }
-    .lcd-main { font-size: 26px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; word-break: break-all; }
-    .lcd-sub { font-size: 12px; text-align: right; font-weight: 600; opacity: .9; }
-    .view { flex: 1; display: none; flex-direction: column; padding: 0 10px 10px; overflow-y: auto; }
-    .view.active { display: flex; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1; }
-    button.k {
-      border: 0; border-radius: 8px; font-size: 15px; font-weight: 700; color: var(--text);
-      background: var(--key-num); display: flex; flex-direction: column; align-items: center; justify-content: center;
+
+    .lcd-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      min-height: 13px;
     }
-    button.k small { font-size: 9px; opacity: .85; }
-    .k-fn { background: var(--key-fn) !important; color: #111 !important; }
-    .k-unit { background: var(--key-unit) !important; }
-    .k-op { background: var(--key-op) !important; }
-    .k-ac { background: #b91c1c !important; }
-    .card { background: var(--panel); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
-    .card h3 { margin: 0 0 8px; font-size: 14px; color: #f59e0b; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
-    input { width: 100%; padding: 9px; border-radius: 6px; border: 1px solid #3f4756; background: #14171d; color: #fff; font-size: 15px; }
-    .btn-calc { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #f59e0b; color: #111; font-weight: 800; font-size: 14px; }
-    .res-box { margin-top: 10px; background: #14171d; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 1.55; border-left: 3px solid #f59e0b; }
+
+    .lcd-main {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .lcd-diag {
+      font-size: 20px;
+      letter-spacing: 1px;
+      opacity: 0.92;
+      min-width: 58px;
+    }
+
+    .lcd-value {
+      font-size: 32px;
+      text-align: right;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lcd-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 14px;
+      line-height: 1.02;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+
+    .lcd-frac .num { border-bottom: 1.5px solid var(--lcd-ink); padding: 0 2px; }
+    .lcd-frac .den { padding: 0 2px; }
+
+    .lcd-units {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      padding: 0 18px 0 64px;
+    }
+
+    .power-row {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1.15fr;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 2px 6px;
+    }
+
+    .reset-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .reset-label { font-size: 9px; font-weight: 800; color: #2b3036; letter-spacing: 0.6px; }
+    .reset-hole {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #141619; box-shadow: inset 0 1px 2px #000;
+      border: none; padding: 0; cursor: pointer;
+    }
+
+    .pwr-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid #121417;
+      color: #fff;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #111316, inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    .pwr-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #111316; }
+    .btn-off { background: linear-gradient(180deg, #32373e, #1d2126); }
+    .btn-onc { background: linear-gradient(180deg, #e03131, var(--key-red)); }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px 5px;
+    }
+
+    .key-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sub-label {
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #1f2429;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      line-height: 1.15;
+      margin-bottom: 2px;
+      letter-spacing: -0.2px;
+    }
+
+    .key {
+      width: 100%;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--key-border);
+      background: linear-gradient(180deg, #373f48 0%, var(--key-dark) 100%);
+      color: #f4f6f8;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 0 2px;
+      box-shadow: 0 3px 0 #0e1013, inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+
+    .key.num { font-size: 18px; font-weight: 900; }
+    .key.conv { background: linear-gradient(180deg, #f38800, var(--key-orange)); font-size: 12px; }
+    .key.tall-sub { font-size: 10.5px; line-height: 1.05; }
+    .key:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e1013; }
+
+    .footer-brand {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #202429;
+      margin-top: 9px;
+      text-transform: uppercase;
+    }
+
+    .off-screen .lcd-main,
+    .off-screen .lcd-top,
+    .off-screen .lcd-units { opacity: 0; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>HETOR'S CONSTRUCTION</h1>
-    <div class="tabs">
-      <button class="tab active" onclick="showTab('calc', this)">Calc</button>
-      <button class="tab" onclick="showTab('roof', this)">Techo/Esc</button>
-      <button class="tab" onclick="showTab('mat', this)">Material</button>
-    </div>
-  </header>
-  <div class="lcd">
-    <div class="lcd-top"><span id="lcd-mode">DIM: PIES-PULG (1/16")</span><span id="lcd-mem">M: 0</span></div>
-    <div class="lcd-main" id="lcd-main">0' 0"</div>
-    <div class="lcd-sub" id="lcd-sub">0.000 ft | 0.000 m</div>
-  </div>
-  <div id="view-calc" class="view active">
-    <div class="grid">
-      <button class="k k-fn" onclick="setUnit('feet')">FEET<small>Pies (')</small></button>
-      <button class="k k-fn" onclick="setUnit('inch')">INCH<small>Pulg (")</small></button>
-      <button class="k k-fn" onclick="applyFrac()">/<small>Fracción</small></button>
-      <button class="k k-ac" onclick="clearAll()">ON/C<small>Borrar</small></button>
-      <button class="k k-unit" onclick="convertTo('m')">CONV m<small>Metros</small></button>
-      <button class="k k-unit" onclick="convertTo('cm')">CONV cm<small>Centím.</small></button>
-      <button class="k k-unit" onclick="convertTo('yd')">CONV Yd<small>Yardas</small></button>
-      <button class="k k-op" onclick="memAction('M+')">M+<small>Guardar</small></button>
-      <button class="k" onclick="pressNum('7')">7</button><button class="k" onclick="pressNum('8')">8</button><button class="k" onclick="pressNum('9')">9</button><button class="k k-op" onclick="pressOp('/')">÷</button>
-      <button class="k" onclick="pressNum('4')">4</button><button class="k" onclick="pressNum('5')">5</button><button class="k" onclick="pressNum('6')">6</button><button class="k k-op" onclick="pressOp('*')">×</button>
-      <button class="k" onclick="pressNum('1')">1</button><button class="k" onclick="pressNum('2')">2</button><button class="k" onclick="pressNum('3')">3</button><button class="k k-op" onclick="pressOp('-')">−</button>
-      <button class="k" onclick="pressNum('0')">0</button><button class="k" onclick="pressNum('.')">.</button><button class="k k-fn" onclick="equals()">=</button><button class="k k-op" onclick="pressOp('+')">+</button>
-    </div>
-  </div>
-  <div id="view-roof" class="view">
-    <div class="card">
-      <h3>Techo / Triángulo Rectángulo</h3>
-      <div class="row">
-        <div><label>Run (pulg)</label><input type="number" id="r-run" step="any"></div>
-        <div><label>Rise (pulg)</label><input type="number" id="r-rise" step="any"></div>
+  <div class="body-shell" id="shell">
+    <div class="bumper"></div>
+    <div class="faceplate">
+      <div class="top-header">
+        <div class="brand-row">
+          <div class="brand-title">HETOR'S CONSTRUCTION</div>
+          <div class="brand-sub">MODEL 4065 v3.1</div>
+        </div>
+        <div class="lcd" id="lcd">
+          <div class="lcd-top">
+            <span id="lcdMode">FT-IN 1/16</span>
+            <span id="lcdMem"></span>
+          </div>
+          <div class="lcd-main">
+            <span class="lcd-diag" id="lcdTag"></span>
+            <span class="lcd-value" id="lcdVal">0-0</span>
+          </div>
+          <div class="lcd-units">
+            <span>FEET</span>
+            <span>INCH</span>
+          </div>
+        </div>
       </div>
-      <div class="row">
-        <div><label>Pitch (X/12)</label><input type="number" id="r-pitch" step="any"></div>
-        <div><label>Diagonal (pulg)</label><input type="number" id="r-diag" step="any"></div>
+
+      <div class="power-row">
+        <div class="reset-wrap">
+          <span class="reset-label">RESET</span>
+          <button class="reset-hole" id="resetBtn" title="Reset"></button>
+        </div>
+        <button class="pwr-btn btn-off" id="offBtn">Off</button>
+        <button class="pwr-btn btn-onc" id="oncBtn">On/C</button>
       </div>
-      <button class="btn-calc" onclick="calcRoof()">Calcular Techo</button>
-      <div class="res-box" id="res-roof">Ingresa Run + Pitch o Run + Rise.</div>
-    </div>
-    <div class="card">
-      <h3>Escaleras</h3>
-      <div class="row">
-        <div><label>Altura total (pulg)</label><input type="number" id="s-rise" step="any"></div>
-        <div><label>Huella (pulg)</label><input type="number" id="s-tread" value="10.5" step="any"></div>
-      </div>
-      <button class="btn-calc" onclick="calcStair()">Calcular Escalera</button>
-      <div class="res-box" id="res-stair">Ingresa la altura total.</div>
+
+      <div class="keypad" id="keypad"></div>
+      <div class="footer-brand">HETOR'S CONSTRUCTION</div>
     </div>
   </div>
-  <div id="view-mat" class="view">
-    <div class="card">
-      <h3>Concreto</h3>
-      <div class="row">
-        <div><label>Largo (ft)</label><input type="number" id="c-len" step="any"></div>
-        <div><label>Ancho (ft)</label><input type="number" id="c-wid" step="any"></div>
-      </div>
-      <div class="row">
-        <div><label>Espesor (in)</label><input type="number" id="c-thk" value="4" step="any"></div>
-        <div><label>Desperdicio (%)</label><input type="number" id="c-waste" value="10" step="any"></div>
-      </div>
-      <button class="btn-calc" onclick="calcConcrete()">Calcular Concreto</button>
-      <div class="res-box" id="res-conc">Resultado en yd³ y m³.</div>
-    </div>
-    <div class="card">
-      <h3>Board Feet / Círculo</h3>
-      <div class="row">
-        <div><label>Grosor / Ø (in)</label><input type="number" id="m-a" step="any"></div>
-        <div><label>Ancho (in)</label><input type="number" id="m-b" step="any"></div>
-      </div>
-      <div class="row">
-        <div><label>Largo (ft)</label><input type="number" id="m-c" step="any"></div>
-        <div><label>Piezas</label><input type="number" id="m-qty" value="1" step="1"></div>
-      </div>
-      <button class="btn-calc" onclick="calcBoardCircle()">Calcular</button>
-      <div class="res-box" id="res-mat">Resultado de madera y círculo.</div>
-    </div>
-  </div>
-<script>
-  let currentInches = 0, storedInches = null, pendingOp = null, memoryInches = 0;
-  let rawBuffer = "", feetPart = 0, wholeInchPart = 0, fracNum = null, inFractionMode = false;
-  function showTab(name, btn) {
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.getElementById('view-' + name).classList.add('active'); btn.classList.add('active');
-  }
-  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
-  function formatFeetInches(totalInches) {
-    const sign = totalInches < 0 ? "-" : "";
-    let abs = Math.abs(totalInches), feet = Math.floor(abs / 12), rem = abs - feet * 12;
-    let wholeIn = Math.floor(rem), sixteenths = Math.round((rem - wholeIn) * 16);
-    if (sixteenths === 16) { wholeIn += 1; sixteenths = 0; }
-    if (wholeIn === 12) { feet += 1; wholeIn = 0; }
-    let fracStr = "";
-    if (sixteenths > 0) { const d = gcd(sixteenths, 16); fracStr = ` ${sixteenths / d}/${16 / d}`; }
-    return `${sign}${feet}' ${wholeIn}"${fracStr}`;
-  }
-  function updateLCD(customMain = null) {
-    const ft = currentInches / 12, m = currentInches * 0.0254;
-    document.getElementById('lcd-main').textContent = customMain || formatFeetInches(currentInches);
-    document.getElementById('lcd-sub').textContent = `${ft.toFixed(3)} ft | ${m.toFixed(3)} m | ${currentInches.toFixed(2)} in`;
-    document.getElementById('lcd-mem').textContent = `M: ${formatFeetInches(memoryInches)}`;
-  }
-  function pressNum(ch) {
-    if (ch === '.' && rawBuffer.includes('.')) return;
-    rawBuffer += ch; const val = parseFloat(rawBuffer || "0");
-    currentInches = (inFractionMode && fracNum !== null && val > 0) ? feetPart * 12 + wholeInchPart + (fracNum / val) : feetPart * 12 + val;
-    updateLCD();
-  }
-  function setUnit(u) {
-    const val = parseFloat(rawBuffer || "0");
-    if (u === 'feet') { feetPart = val; wholeInchPart = 0; fracNum = null; inFractionMode = false; rawBuffer = ""; currentInches = feetPart * 12; }
-    else { wholeInchPart = val; fracNum = null; inFractionMode = false; rawBuffer = ""; currentInches = feetPart * 12 + wholeInchPart; }
-    updateLCD();
-  }
-  function applyFrac() {
-    const val = parseFloat(rawBuffer || "0");
-    if (!inFractionMode && val > 0) { fracNum = val; inFractionMode = true; rawBuffer = ""; document.getElementById('lcd-main').textContent = `${feetPart}' ${wholeInchPart}" ${fracNum}/?`; }
-  }
-  function resetInputState() { rawBuffer = ""; feetPart = 0; wholeInchPart = 0; fracNum = null; inFractionMode = false; }
-  function pressOp(op) { if (pendingOp && storedInches !== null && rawBuffer !== "") equals(); storedInches = currentInches; pendingOp = op; resetInputState(); }
-  function equals() {
-    if (!pendingOp || storedInches === null) return;
-    if (pendingOp === '+') currentInches = storedInches + currentInches;
-    if (pendingOp === '-') currentInches = storedInches - currentInches;
-    if (pendingOp === '*') currentInches = (storedInches / 12) * (currentInches / 12) * 12;
-    if (pendingOp === '/' && currentInches !== 0) currentInches = (storedInches / currentInches) * 12;
-    pendingOp = null; storedInches = null; resetInputState(); updateLCD();
-  }
-  function clearAll() { currentInches = 0; storedInches = null; pendingOp = null; resetInputState(); updateLCD(); }
-  function convertTo(unit) {
-    const m = currentInches * 0.0254;
-    if (unit === 'm') updateLCD(`${m.toFixed(4)} m`);
-    if (unit === 'cm') updateLCD(`${(m * 100).toFixed(2)} cm`);
-    if (unit === 'yd') updateLCD(`${(currentInches / 36).toFixed(4)} yd`);
-  }
-  function memAction(type) { if (type === 'M+') memoryInches += currentInches; updateLCD(); }
-  function calcRoof() {
-    let run = parseFloat(document.getElementById('r-run').value), rise = parseFloat(document.getElementById('r-rise').value);
-    let pitch = parseFloat(document.getElementById('r-pitch').value), diag = parseFloat(document.getElementById('r-diag').value);
-    if (!isNaN(run) && !isNaN(pitch) && isNaN(rise)) rise = run * (pitch / 12);
-    else if (!isNaN(run) && !isNaN(rise) && isNaN(pitch)) pitch = (rise / run) * 12;
-    else if (!isNaN(rise) && !isNaN(pitch) && isNaN(run) && pitch !== 0) run = rise / (pitch / 12);
-    else if (!isNaN(run) && !isNaN(diag) && isNaN(rise) && diag >= run) rise = Math.sqrt(diag * diag - run * run);
-    if (isNaN(run) || isNaN(rise)) return;
-    diag = Math.sqrt(run * run + rise * rise); pitch = (rise / run) * 12;
-    const angle = Math.atan2(rise, run) * (180 / Math.PI);
-    document.getElementById('res-roof').innerHTML = `Run: ${formatFeetInches(run)} | Rise: ${formatFeetInches(rise)}<br>Diag: ${formatFeetInches(diag)} | Pitch: ${pitch.toFixed(2)}/12 | ${angle.toFixed(2)}°`;
-  }
-  function calcStair() {
-    const totalRise = parseFloat(document.getElementById('s-rise').value), tread = parseFloat(document.getElementById('s-tread').value) || 10.5;
-    if (isNaN(totalRise) || totalRise <= 0) return;
-    const risers = Math.round(totalRise / 7.5), actualRiser = totalRise / risers, treads = risers - 1, totalRun = treads * tread;
-    const stringer = Math.sqrt(totalRise * totalRise + totalRun * totalRun);
-    document.getElementById('res-stair').innerHTML = `Risers: ${risers} (${formatFeetInches(actualRiser)}) | Treads: ${treads}<br>Run: ${formatFeetInches(totalRun)} | Stringer: ${formatFeetInches(stringer)}`;
-  }
-  function calcConcrete() {
-    const l = parseFloat(document.getElementById('c-len').value), w = parseFloat(document.getElementById('c-wid').value);
-    const tIn = parseFloat(document.getElementById('c-thk').value), waste = parseFloat(document.getElementById('c-waste').value) || 0;
-    if (isNaN(l) || isNaN(w) || isNaN(tIn)) return;
-    const cuFt = l * w * (tIn / 12) * (1 + waste / 100), cuYd = cuFt / 27, cuM = cuYd * 0.764555;
-    document.getElementById('res-conc').innerHTML = `<b>${cuYd.toFixed(2)} yd³</b> (${cuM.toFixed(2)} m³) | Sacos 80lb: ${Math.ceil(cuFt / 0.6)}`;
-  }
-  function calcBoardCircle() {
-    const a = parseFloat(document.getElementById('m-a').value), b = parseFloat(document.getElementById('m-b').value);
-    const c = parseFloat(document.getElementById('m-c').value), qty = parseInt(document.getElementById('m-qty').value) || 1;
-    let out = "";
-    if (!isNaN(a) && !isNaN(b) && !isNaN(c)) out += `Board Feet: ${(((a * b * c) / 12) * qty).toFixed(2)}<br>`;
-    if (!isNaN(a)) out += `Circunf: ${formatFeetInches(Math.PI * a)} | Área: ${(Math.PI * Math.pow(a / 2, 2) / 144).toFixed(3)} sq ft`;
-    document.getElementById('res-mat').innerHTML = out || "Ingresa datos.";
-  }
-  updateLCD();
-</script>
+
+  <script>
+    const KEYS = [
+      { top: "Slope", sub: "Pitch", cmd: "pitch" },
+      { top: "R/Wall", sub: "Rise", cmd: "rise" },
+      { top: "Polygon", sub: "Run", cmd: "run" },
+      { top: "Roof", sub: "Diag", cmd: "diag" },
+      { top: "Ir/Pitch", sub: "Hip/V", cmd: "hipv" },
+
+      { top: "Spring Angle", sub: "Comp<br>Miter", cmd: "miter", tall: true },
+      { top: "Riser Limited", sub: "Stair", cmd: "stair" },
+      { top: "Radius", sub: "Arc", cmd: "arc" },
+      { top: "Column/Cone", sub: "Circ", cmd: "circ" },
+      { top: "Ir/Jack", sub: "Jack", cmd: "jack" },
+
+      { top: "Blocks", sub: "m", cmd: "m" },
+      { top: "Footing", sub: "Length", cmd: "len" },
+      { top: "Drywall", sub: "Width", cmd: "wid" },
+      { top: "x²", sub: "Height", cmd: "hgt" },
+      { top: "√x", sub: "%", cmd: "pct" },
+
+      { top: "", sub: "Yds", cmd: "yds" },
+      { top: "", sub: "Feet", cmd: "feet" },
+      { top: "", sub: "Inch", cmd: "inch" },
+      { top: "", sub: "/", cmd: "frac" },
+      { top: "1/x", sub: "←", cmd: "back" },
+
+      { top: "", sub: "Conv", cmd: "conv", conv: true },
+      { top: "cm Riser Ht", sub: "7", cmd: "7", num: true },
+      { top: "Bd Ft Floor Ht", sub: "8", cmd: "8", num: true },
+      { top: "mm Tread W", sub: "9", cmd: "9", num: true },
+      { top: "Clear All", sub: "÷", cmd: "div" },
+
+      { top: "Prefs", sub: "Stor", cmd: "stor" },
+      { top: "lbs Blk Size", sub: "4", cmd: "4", num: true },
+      { top: "Studs o.c.", sub: "5", cmd: "5", num: true },
+      { top: "tons Ftg Area", sub: "6", cmd: "6", num: true },
+      { top: "", sub: "×", cmd: "mul" },
+
+      { top: "M-R/C", sub: "Rcl", cmd: "rcl" },
+      { top: "kg M1", sub: "1", cmd: "1", num: true },
+      { top: "Acre M2", sub: "2", cmd: "2", num: true },
+      { top: "met tons M3", sub: "3", cmd: "3", num: true },
+      { top: "+/- ▲", sub: "−", cmd: "sub" },
+
+      { top: "M−", sub: "M+", cmd: "mplus" },
+      { top: "Cost wt/vol", sub: "0", cmd: "0", num: true },
+      { top: "dms ◄► deg", sub: "•", cmd: "dot", num: true },
+      { top: "Tape", sub: "=", cmd: "eq" },
+      { top: "π ▼", sub: "+", cmd: "add" }
+    ];
+
+    const keypad = document.getElementById("keypad");
+    KEYS.forEach(k => {
+      const cell = document.createElement("div");
+      cell.className = "key-cell";
+      const subLbl = document.createElement("div");
+      subLbl.className = "sub-label";
+      subLbl.innerHTML = k.top || "&nbsp;";
+      const btn = document.createElement("button");
+      btn.className = "key" + (k.num ? " num" : "") + (k.conv ? " conv" : "") + (k.tall ? " tall-sub" : "");
+      btn.innerHTML = k.sub;
+      btn.addEventListener("click", () => handleKey(k.cmd));
+      cell.appendChild(subLbl);
+      cell.appendChild(btn);
+      keypad.appendChild(cell);
+    });
+
+    let powered = true;
+    let buffer = "";
+    let accFeet = 0;
+    let pendingOp = null;
+    let memory = 0;
+    let tag = "";
+    let unitMode = "FTIN";
+    let dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0 };
+
+    const lcd = document.getElementById("lcd");
+    const lcdVal = document.getElementById("lcdVal");
+    const lcdTag = document.getElementById("lcdTag");
+    const lcdMem = document.getElementById("lcdMem");
+    const lcdMode = document.getElementById("lcdMode");
+
+    function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+    function formatFeetInch(feetVal) {
+      const sign = feetVal < 0 ? "-" : "";
+      const absFt = Math.abs(feetVal);
+      const ft = Math.floor(absFt + 1e-9);
+      const remIn = (absFt - ft) * 12;
+      const denom = 16;
+      const totalSixteenths = Math.round(remIn * denom);
+      let inch = Math.floor(totalSixteenths / denom);
+      let num = totalSixteenths % denom;
+      let outFt = ft;
+      if (inch >= 12) { outFt += Math.floor(inch / 12); inch %= 12; }
+      if (num > 0) {
+        const g = gcd(num, denom);
+        num /= g;
+        const den = denom / g;
+        return `${sign}${outFt}-${inch}<span class="lcd-frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+      }
+      return `${sign}${outFt}-${inch}`;
+    }
+
+    function render() {
+      lcd.classList.toggle("off-screen", !powered);
+      if (!powered) return;
+      lcdTag.textContent = tag;
+      lcdMem.textContent = memory !== 0 ? "M" : "";
+      if (buffer !== "") {
+        lcdVal.textContent = buffer;
+        lcdMode.textContent = "INPUT";
+        return;
+      }
+      if (unitMode === "M") {
+        lcdVal.textContent = (accFeet * 0.3048).toFixed(3) + " m";
+        lcdMode.textContent = "METERS";
+      } else if (unitMode === "YDS") {
+        lcdVal.textContent = (accFeet / 3).toFixed(2) + " yd";
+        lcdMode.textContent = "YARDS";
+      } else if (unitMode === "DEC") {
+        lcdVal.textContent = accFeet.toFixed(3) + " ft";
+        lcdMode.textContent = "DEC FT";
+      } else {
+        lcdVal.innerHTML = formatFeetInch(accFeet);
+        lcdMode.textContent = "FT-IN 1/16";
+      }
+    }
+
+    function currentNumber() {
+      if (buffer === "") return accFeet;
+      if (buffer.includes("/")) {
+        const parts = buffer.split("/");
+        const n = parseFloat(parts[0]) || 0;
+        const d = parseFloat(parts[1]) || 1;
+        return (n / d) / 12;
+      }
+      return parseFloat(buffer) || 0;
+    }
+
+    function commitOp(nextOp) {
+      const val = currentNumber();
+      if (pendingOp === "add") accFeet += val;
+      else if (pendingOp === "sub") accFeet -= val;
+      else if (pendingOp === "mul") accFeet *= val;
+      else if (pendingOp === "div") accFeet = val !== 0 ? accFeet / val : 0;
+      else if (buffer !== "") accFeet = val;
+      pendingOp = nextOp;
+      buffer = "";
+    }
+
+    function handleKey(cmd) {
+      if (!powered) return;
+      if (/^[0-9]$/.test(cmd)) { buffer += cmd; tag = ""; render(); return; }
+      if (cmd === "dot" && !buffer.includes(".")) { buffer = (buffer || "0") + "."; render(); return; }
+      if (cmd === "frac" && !buffer.includes("/")) { buffer = (buffer || "0") + "/"; tag = "FRAC"; render(); return; }
+      if (cmd === "back") { buffer = buffer.slice(0, -1); render(); return; }
+
+      if (cmd === "feet") { unitMode = "FTIN"; if (buffer !== "") { accFeet = parseFloat(buffer) || 0; buffer = ""; } tag = "FEET"; render(); return; }
+      if (cmd === "inch") { unitMode = "FTIN"; if (buffer !== "") { accFeet = (parseFloat(buffer) || 0) / 12; buffer = ""; } tag = "INCH"; render(); return; }
+      if (cmd === "m") { unitMode = "M"; tag = "M"; render(); return; }
+      if (cmd === "yds") { unitMode = "YDS"; tag = "YDS"; render(); return; }
+      if (cmd === "conv") { unitMode = unitMode === "FTIN" ? "DEC" : unitMode === "DEC" ? "M" : "FTIN"; tag = "CONV"; render(); return; }
+
+      if (["add", "sub", "mul", "div"].includes(cmd)) { commitOp(cmd); tag = cmd.toUpperCase(); render(); return; }
+      if (cmd === "eq") { commitOp(null); tag = "ANS"; render(); return; }
+
+      if (cmd === "stor") { memory = currentNumber(); buffer = ""; tag = "STOR"; render(); return; }
+      if (cmd === "rcl") { accFeet = memory; buffer = ""; tag = "RCL"; render(); return; }
+      if (cmd === "mplus") { memory += currentNumber(); buffer = ""; tag = "M+"; render(); return; }
+
+      if (cmd === "len" || cmd === "wid" || cmd === "hgt") {
+        if (buffer !== "") dims[cmd] = currentNumber();
+        buffer = "";
+        tag = cmd.toUpperCase();
+        if (dims.len && dims.wid) {
+          accFeet = dims.len * dims.wid * (dims.hgt || 1);
+          tag = dims.hgt ? "VOL" : "AREA";
+        }
+        render(); return;
+      }
+
+      if (cmd === "diag") {
+        const r = dims.rise || accFeet;
+        const u = dims.run || (accFeet * 0.75);
+        accFeet = Math.sqrt(r * r + u * u);
+        tag = "DIAG"; render(); return;
+      }
+
+      if (cmd === "pct") { accFeet = accFeet / 100; buffer = ""; tag = "%"; render(); return; }
+      if (cmd === "sub" && buffer === "") { accFeet = -accFeet; render(); return; }
+    }
+
+    document.getElementById("oncBtn").addEventListener("click", () => {
+      if (!powered) { powered = true; tag = "ON"; render(); return; }
+      if (buffer !== "") { buffer = ""; }
+      else { accFeet = 0; pendingOp = null; tag = "CLR"; }
+      render();
+    });
+
+    document.getElementById("offBtn").addEventListener("click", () => { powered = false; render(); });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      powered = true; buffer = ""; accFeet = 0; pendingOp = null; memory = 0;
+      dims = { len: 0, wid: 0, hgt: 0, pitch: 0, rise: 0, run: 0 };
+      tag = "RST"; render();
+    });
+
+    render();
+  </script>
 </body>
 </html>
+
